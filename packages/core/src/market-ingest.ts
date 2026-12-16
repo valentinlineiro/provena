@@ -168,122 +168,138 @@ export class MarketIngestionEngine {
     let newMarketModelsGenerated = 0
 
     const seenPostingIdsInCurrentSync = new Set<string>()
+    const INGEST_CONCURRENCY = 10
 
     // Phase 2: Canonical Persistence & Phase 3: Deterministic Assessment
-    for (const raw of rawOpportunities) {
-      const sourceType = (raw.source ?? context.sourceType) as SourceType
-      const externalId = raw.externalId ?? raw.url
-      const postingDedupeId = makeOpportunityPostingId(`${sourceType}:${externalId}`)
-      seenPostingIdsInCurrentSync.add(postingDedupeId)
+    for (let i = 0; i < rawOpportunities.length; i += INGEST_CONCURRENCY) {
+      const batch = rawOpportunities.slice(i, i + INGEST_CONCURRENCY)
+      await Promise.all(batch.map(async (raw) => {
+        const sourceType = (raw.source ?? context.sourceType) as SourceType
+        const externalId = raw.externalId ?? raw.url
+        const postingDedupeId = makeOpportunityPostingId(`${sourceType}:${externalId}`)
+        seenPostingIdsInCurrentSync.add(postingDedupeId)
 
-      // Derive or resolve canonical Opportunity
-      const companyName = raw.company ?? context.sourceBoardId ?? 'Unknown'
-      const normalizedCompany = companyName.toLowerCase().replace(/[^a-z0-9]/g, '')
-      const oppDedupeKey = makeOpportunityId(`opp-${normalizedCompany}-${externalId}`)
+        // Derive or resolve canonical Opportunity
+        const companyName = raw.company ?? context.sourceBoardId ?? 'Unknown'
+        const normalizedCompany = companyName.toLowerCase().replace(/[^a-z0-9]/g, '')
+        const oppDedupeKey = makeOpportunityId(`opp-${normalizedCompany}-${externalId}`)
 
-      let opportunity = await this.opportunities.findById(oppDedupeKey)
-      const parsedRole = parseRoleRequirement(raw.description)
+        const [existingOpp, existingPosting] = await Promise.all([
+          this.opportunities.findById(oppDedupeKey),
+          this.postings.findById(postingDedupeId),
+        ])
 
-      if (!opportunity) {
-        opportunity = {
-          id: oppDedupeKey,
-          company: { name: companyName },
-          title: raw.title,
-          normalizedTitle: normalizeOpportunityTitle(raw.title),
-          ...(parsedRole.family !== 'unknown' ? { roleFamily: parsedRole.family as RoleFamily } : {}),
-          ...(parsedRole.level !== 'unknown' ? { roleLevel: parsedRole.level as RoleLevel } : {}),
+        let opportunity = existingOpp
+        if (!opportunity) {
+          const parsedRole = parseRoleRequirement(raw.description)
+          opportunity = {
+            id: oppDedupeKey,
+            company: { name: companyName },
+            title: raw.title,
+            normalizedTitle: normalizeOpportunityTitle(raw.title),
+            ...(parsedRole.family !== 'unknown' ? { roleFamily: parsedRole.family as RoleFamily } : {}),
+            ...(parsedRole.level !== 'unknown' ? { roleLevel: parsedRole.level as RoleLevel } : {}),
+          }
+          await this.opportunities.save(opportunity)
         }
-        await this.opportunities.save(opportunity)
-      }
 
-      // Check existing posting
-      const existingPosting = await this.postings.findById(postingDedupeId)
-      const newHash = computeContentHash(raw.description)
-      let needsRecognition = false
+        const newHash = computeContentHash(raw.description)
+        let needsRecognition = false
 
-      if (!existingPosting) {
-        const newPosting: OpportunityPosting = {
-          id: postingDedupeId,
-          opportunityId: opportunity.id,
-          sourceType,
-          externalId,
-          url: raw.url,
-          ...(raw.location ? { location: raw.location } : {}),
-          ...(raw.publishedAt ? { publishedAt: raw.publishedAt } : {}),
-          firstSeenAt: context.now,
-          lastSeenAt: context.now,
-          active: true,
-          status: 'ACTIVE',
-          consecutiveAbsentRuns: 0,
-          rawDescription: raw.description,
-        }
-        await this.postings.save(newPosting)
-        newlyAddedPostings++
-        needsRecognition = true
-      } else {
-        const oldHash = computeContentHash(existingPosting.rawDescription)
-        const contentChanged = oldHash !== newHash
-
-        const updatedPosting: OpportunityPosting = reconcilePostingStatus(
-          {
-            ...existingPosting,
+        if (!existingPosting) {
+          const newPosting: OpportunityPosting = {
+            id: postingDedupeId,
+            opportunityId: opportunity.id,
+            sourceType,
+            externalId,
             url: raw.url,
-            rawDescription: raw.description,
             ...(raw.location ? { location: raw.location } : {}),
             ...(raw.publishedAt ? { publishedAt: raw.publishedAt } : {}),
-          },
-          true,
-          context.now,
-        )
-
-        await this.postings.save(updatedPosting)
-
-        if (contentChanged) {
-          updatedPostings++
+            firstSeenAt: context.now,
+            lastSeenAt: context.now,
+            active: true,
+            status: 'ACTIVE',
+            consecutiveAbsentRuns: 0,
+            rawDescription: raw.description,
+          }
+          await this.postings.save(newPosting)
+          newlyAddedPostings++
           needsRecognition = true
         } else {
-          unchangedPostings++
-        }
-      }
+          const oldHash = computeContentHash(existingPosting.rawDescription)
+          const contentChanged = oldHash !== newHash
 
-      // Phase 3: Deterministic Assessment — Extract & record MarketModel if posting is new or description changed
-      if (needsRecognition) {
-        const marketModel = this.recognizer.extractMarketRequirements(raw.description)
-        const record: MarketModelRecord = {
-          opportunityId: opportunity.id,
-          marketKnowledgeVersion: context.marketKnowledgeVersion,
-          recognitionOrder: context.recognitionOrder,
-          marketModelJson: marketModel,
-          recognitionCoverage: marketModel.recognitionCoverage,
-          recognizedAt: context.now,
+          const updatedPosting: OpportunityPosting = reconcilePostingStatus(
+            {
+              ...existingPosting,
+              url: raw.url,
+              rawDescription: raw.description,
+              ...(raw.location ? { location: raw.location } : {}),
+              ...(raw.publishedAt ? { publishedAt: raw.publishedAt } : {}),
+            },
+            true,
+            context.now,
+          )
+
+          await this.postings.save(updatedPosting)
+
+          if (contentChanged) {
+            updatedPostings++
+            needsRecognition = true
+          } else {
+            unchangedPostings++
+          }
         }
 
-        const existingModel = await this.models.findByVersion(
-          opportunity.id,
-          context.marketKnowledgeVersion,
-        )
-        if (!existingModel) {
-          await this.models.save(record)
-          newMarketModelsGenerated++
+        // Phase 3: Deterministic Assessment — Extract & record MarketModel if posting is new or description changed
+        if (needsRecognition) {
+          const existingModel = await this.models.findByVersion(
+            opportunity.id,
+            context.marketKnowledgeVersion,
+          )
+          if (!existingModel) {
+            const marketModel = this.recognizer.extractMarketRequirements(raw.description)
+            const record: MarketModelRecord = {
+              opportunityId: opportunity.id,
+              marketKnowledgeVersion: context.marketKnowledgeVersion,
+              recognitionOrder: context.recognitionOrder,
+              marketModelJson: marketModel,
+              recognitionCoverage: marketModel.recognitionCoverage,
+              recognizedAt: context.now,
+            }
+            await this.models.save(record)
+            newMarketModelsGenerated++
+          }
         }
-      }
+      }))
     }
 
     // Phase 2 (continued): Reconcile inactive postings for the current source without DELETE
     let deactivatedPostings = 0
     const allOpportunities = await this.opportunities.list()
-    for (const opp of allOpportunities) {
-      const oppPostings = await this.postings.listByOpportunity(opp.id)
-      for (const p of oppPostings) {
-        if (p.sourceType === context.sourceType && !seenPostingIdsInCurrentSync.has(p.id)) {
-          const wasActive = p.active
-          const updated = reconcilePostingStatus(p, false, context.now)
-          await this.postings.save(updated)
-          if (wasActive && !updated.active) {
-            deactivatedPostings++
+    const normalizedBoard = context.sourceBoardId
+      ? context.sourceBoardId.toLowerCase().replace(/[^a-z0-9]/g, '')
+      : null
+    const scopedOpportunities = normalizedBoard
+      ? allOpportunities.filter(opp => opp.company.name.toLowerCase().replace(/[^a-z0-9]/g, '') === normalizedBoard)
+      : allOpportunities
+
+    const RECONCILE_CONCURRENCY = 20
+    for (let i = 0; i < scopedOpportunities.length; i += RECONCILE_CONCURRENCY) {
+      const batch = scopedOpportunities.slice(i, i + RECONCILE_CONCURRENCY)
+      await Promise.all(batch.map(async (opp) => {
+        const oppPostings = await this.postings.listByOpportunity(opp.id)
+        for (const p of oppPostings) {
+          if (p.sourceType === context.sourceType && !seenPostingIdsInCurrentSync.has(p.id)) {
+            const wasActive = p.active
+            const updated = reconcilePostingStatus(p, false, context.now)
+            await this.postings.save(updated)
+            if (wasActive && !updated.active) {
+              deactivatedPostings++
+            }
           }
         }
-      }
+      }))
     }
 
     // Phase 4: Attention Materialization

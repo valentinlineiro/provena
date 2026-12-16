@@ -2136,7 +2136,7 @@ function renderSourcesList(sources) {
         '<td data-label="Provider"><span class="source-provider">' + esc(s.provider) + '</span></td>' +
         '<td data-label="Status"><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
         '<td data-label="Observed" class="source-num">' + num.toLocaleString() + '</td>' +
-        '<td style="text-align:right;"><button type="button" class="btn-sync" onclick="syncSource(\\'' + esc(s.token) + '\\', \\'' + esc(prov) + '\\', this)">Sync</button></td>' +
+        '<td style="text-align:right;"><button type="button" class="btn-sync" data-token="' + esc(s.token) + '" data-provider="' + esc(prov) + '" onclick="syncSource(this.dataset.token, this.dataset.provider, this)">Sync</button></td>' +
         '</tr>'
     }).join('') +
     '</tbody></table>'
@@ -2193,7 +2193,7 @@ async function addAndSyncSource() {
     const res = await fetch('/api/opportunities/ingest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(/^https?:\/\//i.test(rawInput) ? { url: rawInput } : { boardToken: rawInput }),
+      body: JSON.stringify(rawInput.startsWith('http://') || rawInput.startsWith('https://') ? { url: rawInput } : { boardToken: rawInput }),
     })
     if (res.ok) {
       const data = await res.json()

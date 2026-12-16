@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { validateSafeUrl, extractJobFromHtml, DeclarativeMarketRecognizer, composeKnowledge, DEFAULT_SOFTWARE_KNOWLEDGE, MLOPS_KNOWLEDGE, GreenhousePublicSource, AshbyPublicSource, LeverPublicSource, parseJobBoardInput, createBoardSource, hashOpportunityKey, reconcileBoardSync, MemoryOpportunityRepository } from './index.js'
+import { validateSafeUrl, extractJobFromHtml, DeclarativeMarketRecognizer, composeKnowledge, DEFAULT_SOFTWARE_KNOWLEDGE, MLOPS_KNOWLEDGE, GreenhousePublicSource, AshbyPublicSource, LeverPublicSource, WorkablePublicSource, RecruiteePublicSource, RssFeedSource, parseJobBoardInput, createBoardSource, hashOpportunityKey, reconcileBoardSync, MemoryOpportunityRepository } from './index.js'
 import type { RawOpportunity } from './index.js'
 
 test('validateSafeUrl accepts valid public HTTP/HTTPS URLs', () => {
@@ -355,6 +355,128 @@ test('LeverPublicSource.fetchAllBoardJobs maps Lever posting API payload includi
     assert.equal(raws[0]!.title, 'Principal Architect')
     assert.ok(raws[0]!.description.includes('TypeScript'))
     assert.equal(raws[0]!.location, 'Remote Europe')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('parseJobBoardInput detects Workable, Recruitee, and RSS/Atom feeds', () => {
+  assert.deepEqual(parseJobBoardInput('https://apply.workable.com/acme-corp/'), {
+    provider: 'workable',
+    boardToken: 'acme-corp',
+    canonicalUrl: 'https://apply.workable.com/acme-corp/',
+  })
+  assert.deepEqual(parseJobBoardInput('https://acme.recruitee.com/'), {
+    provider: 'recruitee',
+    boardToken: 'acme',
+    canonicalUrl: 'https://acme.recruitee.com/',
+  })
+  assert.deepEqual(parseJobBoardInput('workable:beta'), {
+    provider: 'workable',
+    boardToken: 'beta',
+    canonicalUrl: 'https://apply.workable.com/beta/',
+  })
+  assert.deepEqual(parseJobBoardInput('recruitee:gamma'), {
+    provider: 'recruitee',
+    boardToken: 'gamma',
+    canonicalUrl: 'https://gamma.recruitee.com/',
+  })
+  const rssParsed = parseJobBoardInput('https://weworkremotely.com/categories/remote-programming-jobs.rss')
+  assert.equal(rssParsed.provider, 'rss')
+  assert.equal(rssParsed.canonicalUrl, 'https://weworkremotely.com/categories/remote-programming-jobs.rss')
+  assert.ok(rssParsed.boardToken.startsWith('weworkremotely.com-'))
+})
+
+test('WorkablePublicSource, RecruiteePublicSource, and RssFeedSource map payloads to RawOpportunity[]', async () => {
+  const originalFetch = globalThis.fetch
+  try {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({
+        jobs: [{
+          title: 'Staff Platform Engineer',
+          shortcode: 'WK123',
+          url: 'https://apply.workable.com/acme/j/WK123/',
+          city: 'Madrid',
+          country: 'Spain',
+          telecommuting: true,
+          published_on: '2026-10-01',
+          description: '<p>TypeScript &amp; Node.js platform engineering.</p>',
+          requirements: '<ul><li>Distributed systems</li></ul>',
+        }],
+      }), { status: 200, headers: { 'content-type': 'application/json' } })
+    ) as typeof fetch
+
+    const wk = createBoardSource('workable', 'acme')
+    assert.ok(wk instanceof WorkablePublicSource)
+    const wkJobs = await wk.fetchAllBoardJobs()
+    assert.equal(wkJobs.length, 1)
+    assert.equal(wkJobs[0]!.source, 'workable')
+    assert.equal(wkJobs[0]!.externalId, 'WK123')
+    assert.equal(wkJobs[0]!.location, 'Madrid, Spain (Remote)')
+    assert.ok(wkJobs[0]!.description.includes('TypeScript & Node.js'))
+
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({
+        offers: [{
+          id: 901,
+          slug: 'principal-ts',
+          title: 'Principal TypeScript Engineer',
+          careers_url: 'https://acme.recruitee.com/o/principal-ts',
+          remote: true,
+          description: '<p>Build resilient APIs.</p>',
+          requirements: '<p>TypeScript and Postgres</p>',
+        }],
+      }), { status: 200, headers: { 'content-type': 'application/json' } })
+    ) as typeof fetch
+
+    const rec = createBoardSource('recruitee', 'acme')
+    assert.ok(rec instanceof RecruiteePublicSource)
+    const recJobs = await rec.fetchAllBoardJobs()
+    assert.equal(recJobs.length, 1)
+    assert.equal(recJobs[0]!.source, 'recruitee')
+    assert.equal(recJobs[0]!.externalId, '901')
+    assert.equal(recJobs[0]!.location, 'Remote')
+    assert.ok(recJobs[0]!.description.includes('Postgres'))
+
+    globalThis.fetch = (async () =>
+      new Response(`<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel><title>Jobs</title>
+          <item>
+            <title><![CDATA[Senior Backend Engineer]]></title>
+            <link>https://jobs.example.com/1</link>
+            <guid>job-1</guid>
+            <description><![CDATA[<p>TypeScript, Postgres, Kafka</p>]]></description>
+            <pubDate>Tue, 01 Oct 2026 10:00:00 GMT</pubDate>
+          </item>
+        </channel></rss>`, { status: 200, headers: { 'content-type': 'application/xml' } })
+    ) as typeof fetch
+
+    const rss = createBoardSource('rss', 'https://jobs.example.com/feed.rss')
+    assert.ok(rss instanceof RssFeedSource)
+    const rssJobs = await rss.fetchAllBoardJobs()
+    assert.equal(rssJobs.length, 1)
+    assert.equal(rssJobs[0]!.source, 'rss')
+    assert.equal(rssJobs[0]!.title, 'Senior Backend Engineer')
+    assert.ok(rssJobs[0]!.description.includes('Kafka'))
+
+    globalThis.fetch = (async () =>
+      new Response(`<?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <entry>
+            <id>atom-42</id>
+            <title>Staff Architect</title>
+            <link href="https://jobs.example.com/atom-42" />
+            <summary>Distributed systems &amp; Rust</summary>
+            <updated>2026-10-02T12:00:00Z</updated>
+          </entry>
+        </feed>`, { status: 200, headers: { 'content-type': 'application/atom+xml' } })
+    ) as typeof fetch
+
+    const atomJobs = await rss.fetchAllBoardJobs()
+    assert.equal(atomJobs.length, 1)
+    assert.equal(atomJobs[0]!.externalId, 'atom-42')
+    assert.equal(atomJobs[0]!.title, 'Staff Architect')
+    assert.ok(atomJobs[0]!.description.includes('Rust'))
   } finally {
     globalThis.fetch = originalFetch
   }

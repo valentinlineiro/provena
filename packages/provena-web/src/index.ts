@@ -1806,20 +1806,40 @@ async function getMergedSources(env: Env, opts: { fresh?: boolean } = {}): Promi
   return Array.from(map.values())
 }
 
+function formatProviderLabel(provider: JobBoardProvider): string {
+  switch (provider) {
+    case 'ashby': return 'Ashby'
+    case 'lever': return 'Lever'
+    case 'workable': return 'Workable'
+    case 'recruitee': return 'Recruitee'
+    case 'rss': return 'RSS'
+    default: return 'Greenhouse'
+  }
+}
+
 async function registerObservedSource(
   env: Env,
   token: string,
   count: number,
   provider: JobBoardProvider = 'greenhouse',
+  canonicalUrl?: string,
 ): Promise<void> {
   const tokenClean = token.toLowerCase().trim()
-  const name = tokenClean.charAt(0).toUpperCase() + tokenClean.slice(1) + ' Careers'
-  const providerLabel = provider === 'ashby' ? 'Ashby' : provider === 'lever' ? 'Lever' : 'Greenhouse'
-  const url = provider === 'ashby'
-    ? `https://jobs.ashbyhq.com/${tokenClean}`
-    : provider === 'lever'
-      ? `https://jobs.lever.co/${tokenClean}`
-      : `https://boards.greenhouse.io/${tokenClean}`
+  const name = provider === 'rss'
+    ? tokenClean
+    : tokenClean.charAt(0).toUpperCase() + tokenClean.slice(1) + ' Careers'
+  const providerLabel = formatProviderLabel(provider)
+  const url = canonicalUrl || (
+    provider === 'ashby'
+      ? `https://jobs.ashbyhq.com/${tokenClean}`
+      : provider === 'lever'
+        ? `https://jobs.lever.co/${tokenClean}`
+        : provider === 'workable'
+          ? `https://apply.workable.com/${tokenClean}/`
+          : provider === 'recruitee'
+            ? `https://${tokenClean}.recruitee.com/`
+            : `https://boards.greenhouse.io/${tokenClean}`
+  )
 
   if (env.DATABASE_URL) {
     try {
@@ -1867,6 +1887,96 @@ async function registerObservedSource(
   }
 }
 
+async function deleteObservedSource(env: Env, token: string): Promise<void> {
+  const tokenClean = token.toLowerCase().trim()
+  if (env.DATABASE_URL) {
+    try {
+      const sql = postgres(env.DATABASE_URL, { max: 1 })
+      try {
+        const repo = new PostgresObservationSourceRepository(sql)
+        await repo.delete(tokenClean, 'valentin')
+      } finally {
+        await sql.end()
+      }
+    } catch {}
+  }
+
+  const memIdx = memoryCustomSources.findIndex(s => s.token === tokenClean)
+  if (memIdx >= 0) memoryCustomSources.splice(memIdx, 1)
+
+  if (env.PROVENA_KV) {
+    try {
+      const raw = await env.PROVENA_KV.get('user_sources', 'json')
+      if (Array.isArray(raw)) {
+        const filtered = (raw as ObservationSourceItem[]).filter(s => s.token !== tokenClean)
+        await env.PROVENA_KV.put('user_sources', JSON.stringify(filtered))
+      }
+      await env.PROVENA_KV.delete(SOURCES_CACHE_KEY)
+    } catch {}
+  }
+}
+
+async function updateObservedSourceStatus(env: Env, token: string, status: 'Watching' | 'Paused'): Promise<ObservationSourceItem | null> {
+  const tokenClean = token.toLowerCase().trim()
+  let updated: ObservationSourceItem | null = null
+
+  if (env.DATABASE_URL) {
+    try {
+      const sql = postgres(env.DATABASE_URL, { max: 1 })
+      try {
+        const repo = new PostgresObservationSourceRepository(sql)
+        const list = await repo.list('valentin')
+        const found = list.find(r => r.id === tokenClean)
+        if (found) {
+          await repo.upsert({
+            id: found.id,
+            profileId: found.profileId,
+            name: found.name,
+            provider: found.provider,
+            url: found.url,
+            status,
+            jobsObserved: found.jobsObserved,
+          })
+          updated = {
+            name: found.name,
+            provider: found.provider,
+            token: found.id,
+            url: found.url,
+            status,
+            jobsObserved: found.jobsObserved > 0 ? found.jobsObserved.toLocaleString() : 'Watching',
+          }
+        }
+      } finally {
+        await sql.end()
+      }
+    } catch {}
+  }
+
+  const memIdx = memoryCustomSources.findIndex(s => s.token === tokenClean)
+  if (memIdx >= 0) {
+    memoryCustomSources[memIdx] = { ...memoryCustomSources[memIdx]!, status }
+    if (!updated) updated = memoryCustomSources[memIdx]!
+  }
+
+  if (env.PROVENA_KV) {
+    try {
+      const raw = await env.PROVENA_KV.get('user_sources', 'json')
+      if (Array.isArray(raw)) {
+        const list = (raw as ObservationSourceItem[]).map(s => {
+          if (s.token !== tokenClean) return s
+          const next = { ...s, status }
+          if (!updated) updated = next
+          return next
+        })
+        await env.PROVENA_KV.put('user_sources', JSON.stringify(list))
+      }
+      await env.PROVENA_KV.delete(SOURCES_CACHE_KEY)
+    } catch {}
+  }
+
+  return updated
+}
+
     if (request.method === 'GET' && url.pathname === '/api/agent/context') {
       const sources = await getMergedSources(env)
       const compass = computeCareerCompass(profile)
@@ -1896,7 +2006,7 @@ async function registerObservedSource(
         },
         sources: {
           count: sources.length,
-          supportedProviders: ['greenhouse', 'ashby', 'lever'],
+          supportedProviders: ['greenhouse', 'ashby', 'lever', 'workable', 'recruitee', 'rss'],
           items: sources,
         },
         endpoints: {
@@ -2019,12 +2129,43 @@ ${APP_SHELL_CSS}
   padding: 0.2rem 0.625rem;
   border-radius: var(--radius-pill);
 }
+.status-pill.paused {
+  color: var(--c-text-muted);
+  background: var(--c-surface-subtle);
+  border-color: var(--c-border);
+}
 .status-dot {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-pill);
   background: var(--c-apply);
 }
+.status-pill.paused .status-dot {
+  background: var(--c-text-faint);
+}
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.btn-ghost-sm {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.35rem 0.625rem;
+  min-height: 36px;
+  background: transparent;
+  color: var(--c-text-muted);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.btn-ghost-sm:hover { background: var(--c-surface-hover); color: var(--c-text); border-color: var(--c-border-strong); }
+.btn-ghost-sm.danger:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+.btn-ghost-sm:disabled { opacity: 0.5; cursor: default; }
 .btn-primary {
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -2097,7 +2238,7 @@ ${renderAppShell(
   '<div class="pass-seg"><div class="pass-label">Observed Roles</div><div class="pass-val" id="src-total-jobs">–</div><div class="pass-sub">Total listings (active evaluated in Inbox)</div></div>' +
   '</div>' +
   '<form class="sync-bar" onsubmit="event.preventDefault(); addAndSyncSource();">' +
-  '<input id="newBoardToken" type="text" aria-label="Career page URL or board token (Greenhouse, Ashby, or Lever)" placeholder="Career page URL (Greenhouse, Ashby, or Lever — e.g. https://jobs.ashbyhq.com/anthropic)">' +
+  '<input id="newBoardToken" type="text" aria-label="Career page URL or board token (Greenhouse, Ashby, Lever, Workable, Recruitee, or RSS/Atom)" placeholder="Career page or RSS URL (Greenhouse, Ashby, Lever, Workable, Recruitee, RSS/Atom)">' +
   '<button id="connect-source-btn" type="submit" class="btn-primary" style="width:auto;margin:0;">+ Connect Source</button>' +
   '</form>' +
   '<div id="sources-status" class="sources-status" role="status" aria-live="polite"></div>' +
@@ -2131,12 +2272,18 @@ function renderSourcesList(sources) {
     sources.map(s => {
       const prov = String(s.provider || 'greenhouse').toLowerCase()
       const num = parseJobCount(s.jobsObserved)
+      const isPaused = String(s.status || 'Watching').toLowerCase() === 'paused'
+      const nextStatus = isPaused ? 'Watching' : 'Paused'
       return '<tr>' +
         '<td><span class="source-name">' + esc(s.name) + '</span><div class="source-url"><a href="' + esc(s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(s.url || s.token) + '</a></div></td>' +
         '<td data-label="Provider"><span class="source-provider">' + esc(s.provider) + '</span></td>' +
-        '<td data-label="Status"><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
+        '<td data-label="Status"><span class="status-pill' + (isPaused ? ' paused' : '') + '"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
         '<td data-label="Observed" class="source-num">' + num.toLocaleString() + '</td>' +
-        '<td style="text-align:right;"><button type="button" class="btn-sync" data-token="' + esc(s.token) + '" data-provider="' + esc(prov) + '" onclick="syncSource(this.dataset.token, this.dataset.provider, this)">Sync</button></td>' +
+        '<td style="text-align:right;"><div class="row-actions">' +
+          '<button type="button" class="btn-sync" data-token="' + esc(s.token) + '" data-provider="' + esc(prov) + '" data-url="' + esc(s.url || '') + '" onclick="syncSource(this.dataset.token, this.dataset.provider, this.dataset.url, this)">Sync</button>' +
+          '<button type="button" class="btn-ghost-sm" data-token="' + esc(s.token) + '" data-status="' + nextStatus + '" onclick="toggleSourceStatus(this.dataset.token, this.dataset.status, this)">' + (isPaused ? 'Resume' : 'Pause') + '</button>' +
+          '<button type="button" class="btn-ghost-sm danger" data-token="' + esc(s.token) + '" onclick="removeSource(this.dataset.token, this)">Remove</button>' +
+        '</div></td>' +
         '</tr>'
     }).join('') +
     '</tbody></table>'
@@ -2159,15 +2306,18 @@ async function loadSources(forceFresh) {
   }
 }
 
-async function syncSource(token, provider, btn) {
+async function syncSource(token, provider, sourceUrl, btn) {
   const statusEl = document.getElementById('sources-status')
   if (btn) btn.disabled = true
   statusEl.textContent = 'Syncing ' + (provider || 'greenhouse') + ' board "' + token + '"...'
   try {
+    const payload = provider === 'rss' && sourceUrl
+      ? { url: sourceUrl, provider: 'rss' }
+      : { boardToken: token, ...(provider ? { provider } : {}) }
     const res = await fetch('/api/opportunities/ingest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ boardToken: token, ...(provider ? { provider } : {}) }),
+      body: JSON.stringify(payload),
     })
     if (res.ok) {
       const data = await res.json()
@@ -2175,6 +2325,42 @@ async function syncSource(token, provider, btn) {
       loadSources(true)
     } else {
       statusEl.textContent = 'Sync failed: ' + (await res.text())
+    }
+  } finally {
+    if (btn) btn.disabled = false
+  }
+}
+
+async function toggleSourceStatus(token, nextStatus, btn) {
+  const statusEl = document.getElementById('sources-status')
+  if (btn) btn.disabled = true
+  try {
+    const res = await fetch('/api/sources', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, status: nextStatus }),
+    })
+    if (res.ok) {
+      statusEl.textContent = 'Source "' + token + '" is now ' + nextStatus + '.'
+      loadSources(true)
+    } else {
+      statusEl.textContent = 'Update failed: ' + (await res.text())
+    }
+  } finally {
+    if (btn) btn.disabled = false
+  }
+}
+
+async function removeSource(token, btn) {
+  const statusEl = document.getElementById('sources-status')
+  if (btn) btn.disabled = true
+  try {
+    const res = await fetch('/api/sources?token=' + encodeURIComponent(token), { method: 'DELETE' })
+    if (res.ok) {
+      statusEl.textContent = 'Removed source "' + token + '".'
+      loadSources(true)
+    } else {
+      statusEl.textContent = 'Remove failed: ' + (await res.text())
     }
   } finally {
     if (btn) btn.disabled = false
@@ -3101,6 +3287,43 @@ window.addEventListener('DOMContentLoaded', () => {
       })
     }
 
+    if (request.method === 'DELETE' && url.pathname === '/api/sources') {
+      const token = url.searchParams.get('token')?.trim()
+      if (!token) {
+        return new Response(JSON.stringify({ error: 'Query parameter "token" is required' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      await deleteObservedSource(env, token)
+      return new Response(JSON.stringify({ deleted: true, token }), {
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    if (request.method === 'PATCH' && url.pathname === '/api/sources') {
+      try {
+        const body = (await request.json()) as { token?: string; status?: string }
+        const token = body.token?.trim()
+        const status = body.status === 'Paused' ? 'Paused' : body.status === 'Watching' ? 'Watching' : null
+        if (!token || !status) {
+          return new Response(JSON.stringify({ error: 'Fields "token" and "status" ("Watching" | "Paused") are required' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        const updated = await updateObservedSourceStatus(env, token, status)
+        return new Response(JSON.stringify({ updated: true, token, status, source: updated }), {
+          headers: { 'Content-Type': 'application/json' },
+        })
+      } catch (e) {
+        return new Response(JSON.stringify({ error: e instanceof Error ? e.message : 'Invalid request' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+    }
+
     if (isRead && url.pathname === '/opportunities') {
       return htmlPageResponse(request, OPPORTUNITIES_PAGE)
     }
@@ -3554,15 +3777,15 @@ window.addEventListener('DOMContentLoaded', () => {
       try {
         const body = (await request.json()) as { boardToken?: string; url?: string; provider?: JobBoardProvider }
         const parsed = parseJobBoardInput(body.url || body.boardToken || 'stripe', body.provider)
-        const { boardToken, provider } = parsed
+        const { boardToken, provider, canonicalUrl } = parsed
 
-        // Public ATS board APIs (Greenhouse, Ashby, Lever) are known-safe domains
-        // whose boards can legitimately exceed the general SSRF-guard 2MB default cap.
+        // Public ATS board APIs (Greenhouse, Ashby, Lever, Workable, Recruitee) and RSS/Atom feeds
+        // are known-safe domains whose boards can legitimately exceed the general SSRF-guard 2MB default cap.
         const source = provider === 'greenhouse'
           ? new GreenhousePublicSource(boardToken, { maxSizeBytes: 10 * 1024 * 1024 })
-          : createBoardSource(provider, boardToken, { maxSizeBytes: 10 * 1024 * 1024 })
+          : createBoardSource(provider, provider === 'rss' ? canonicalUrl : boardToken, { maxSizeBytes: 10 * 1024 * 1024 })
         const fetchedRawJobs = await source.fetchAllBoardJobs()
-        await registerObservedSource(env, boardToken, fetchedRawJobs.length, provider)
+        await registerObservedSource(env, boardToken, fetchedRawJobs.length, provider, canonicalUrl)
 
         if (env.DATABASE_URL) {
           const sql = postgres(env.DATABASE_URL, { max: 5 })

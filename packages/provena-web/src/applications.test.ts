@@ -31,7 +31,7 @@ test('GET /applications renders the Applications page with nav, summary and add 
   const html = await res.text()
   assert.ok(html.includes('<div class="app-shell">'))
   assert.ok(html.includes('<h1>Applications</h1>'))
-  assert.ok(html.includes('<a class="active" href="/applications">Applications</a>'))
+  assert.ok(html.includes('<a class="sub-back" href="/">← Attention Inbox</a>'))
   assert.ok(html.includes('id="add-form"'))
   assert.ok(html.includes('Application Kit'))
 })

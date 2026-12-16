@@ -4,38 +4,31 @@ import worker from './index.js'
 
 const env = {} as never
 
-test('Home renders the site nav with Story active and no Prepare CV button', async () => {
+test('Home renders the Attention Inbox with Inbox active in 3-item nav and no diary/Compass nonsense', async () => {
   const res = await worker.fetch(new Request('https://provena.example/'), env)
   const html = await res.text()
-  assert.ok(html.includes('<nav class="site-nav">'))
-  assert.equal((html.match(/<nav class="site-nav">/g) || []).length, 1)
+  assert.ok(html.includes('<nav class="site-nav" aria-label="Primary">'))
+  assert.equal((html.match(/<nav class="site-nav"/g) || []).length, 1)
   assert.ok(html.includes('<a class="brand" href="/">Provena</a>'))
-  assert.ok(html.includes('<a class="active" href="/">Story</a>'))
+  assert.ok(html.includes('<a class="active" aria-current="page" href="/">Inbox</a>'))
+  assert.ok(html.includes('<a href="/sources">Sources</a>'))
   assert.ok(html.includes('<a href="/cv">Identity</a>'))
-  assert.ok(!html.includes('Prepare CV'))
+  assert.ok(html.includes('<h1>Attention Inbox</h1>'))
+  assert.ok(!html.includes('Career Compass'))
+  assert.ok(!html.includes('Log milestone'))
+  assert.ok(!html.includes('Attention Preserved'))
 })
 
-test('Home renders within AppShell and SplitView with Story content and Career Compass', async () => {
-  const res = await worker.fetch(new Request('https://provena.example/'), env)
-  const html = await res.text()
-  assert.ok(html.includes('<div class="app-shell">'), 'Missing app-shell')
-  assert.ok(html.includes('<div class="split-view" style="--split-threshold: 56rem;">'), 'Missing split-view with 56rem threshold')
-  assert.ok(html.includes('Current chapter'), 'Missing Current chapter')
-  assert.ok(html.includes('Career Compass'), 'Missing Career Compass')
-  assert.ok(html.includes('Market Activity'), 'Missing Market Activity')
-  assert.ok(html.includes('Recent evidence'), 'Missing Recent evidence')
-})
-
-
-test('Prepare page renders the site nav with Prepare active and no back link', async () => {
+test('Prepare page renders the site nav with Identity active and no fake health block', async () => {
   const res = await worker.fetch(new Request('https://provena.example/cv'), env)
   const html = await res.text()
   assert.ok(html.includes('<a class="brand" href="/">Provena</a>'))
-  assert.equal((html.match(/<nav class="site-nav">/g) || []).length, 1)
-  assert.ok(html.includes('<a href="/">Story</a>'))
-  assert.ok(html.includes('<a class="active" href="/cv">Identity</a>'))
+  assert.equal((html.match(/<nav class="site-nav"/g) || []).length, 1)
+  assert.ok(html.includes('<a href="/">Inbox</a>'))
+  assert.ok(html.includes('<a class="active" aria-current="page" href="/cv">Identity</a>'))
   assert.ok(html.includes('<h1>Identity</h1>'))
   assert.ok(html.includes('Your canonical professional identity model.'))
+  assert.ok(!html.includes('100% evidence-backed capabilities'))
   assert.ok(!html.includes('← Home'))
   assert.ok(!html.includes('Preview CV'))
   assert.ok(html.includes('Export'))
@@ -108,7 +101,7 @@ test('GET /opportunities renders within app-shell with Inbox title and table', a
   const html = await res.text()
   assert.ok(html.includes('<div class="app-shell">'))
   assert.ok(html.includes('<h1>Attention Inbox</h1>'))
-  assert.ok(html.includes('<a class="active" href="/opportunities">Inbox</a>'))
+  assert.ok(html.includes('<a class="active" aria-current="page" href="/">Inbox</a>'))
 })
 
 test('POST /api/opportunities/ingest is idempotent across repeated syncs of the same board', async () => {
@@ -184,16 +177,15 @@ test('GET /sources renders within app-shell with Observation Sources title and f
   const html = await res.text()
   assert.ok(html.includes('<div class="app-shell">'))
   assert.ok(html.includes('<h1>Observation Sources</h1>'))
-  assert.ok(html.includes('<a class="active" href="/sources">Sources</a>'))
+  assert.ok(html.includes('<a class="active" aria-current="page" href="/sources">Sources</a>'))
 })
 
-test('GET /api/sources returns list of active market feeds', async () => {
+test('GET /api/sources returns an honest empty array when no DB/KV sources are configured', async () => {
   const res = await worker.fetch(new Request('https://provena.example/api/sources'), env)
   assert.equal(res.status, 200)
   const json = await res.json() as any
   assert.ok(Array.isArray(json.sources))
-  assert.ok(json.sources.length >= 4)
-  assert.equal(json.sources[0].name, 'Stripe Careers')
+  assert.equal(json.sources.length, 0)
 })
 
 test('Inbox Materialization Invariant: sum of tab counts equals totalEvaluatedCount', async () => {

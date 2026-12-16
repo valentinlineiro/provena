@@ -12,11 +12,12 @@ function esc(value: string): string {
 const kit: ApplicationKitModel = buildApplicationKit(profile)
 
 function kitField(label: string, value: string): string {
+  const isEmpty = !value || !value.trim()
   return (
     '<div class="kit-field">' +
     '<div class="kit-label">' + esc(label) + '</div>' +
-    '<div class="kit-value">' + esc(value) + '</div>' +
-    '<button class="kit-copy" type="button" aria-label="Copy ' + esc(label) + '">Copy</button>' +
+    '<div class="kit-value">' + (isEmpty ? '<span style="color:var(--c-text-faint);">—</span>' : esc(value)) + '</div>' +
+    '<button class="kit-copy" type="button" data-default-label="Copy" aria-label="Copy ' + esc(label) + '"' + (isEmpty ? ' disabled' : '') + '>Copy</button>' +
     '</div>'
   )
 }
@@ -135,6 +136,7 @@ ${APP_SHELL_CSS}
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 .kit-copy:hover { background: var(--c-surface-hover); border-color: var(--c-text-faint); }
+.kit-copy:disabled { opacity: 0.45; cursor: not-allowed; }
 .kit-copy.copied {
   background: var(--c-apply-bg);
   border-color: var(--c-apply-border);
@@ -161,18 +163,13 @@ ${renderAppShell(
   '<div class="page-header">' +
   '<a class="sub-back" href="/applications">← Applications</a>' +
   '<h1>Application Kit</h1>' +
-  '<p class="subtitle">Copy-paste values for application forms, derived from your canonical Identity.</p>' +
+  '<p class="subtitle">Copy-paste values for application forms, derived from your <a href="/cv" style="color:var(--c-accent-text);text-decoration:underline;">canonical Identity</a>.</p>' +
   '</div>',
   '<div class="readable">' +
   '<div id="kit-error" class="inline-alert" role="alert" style="display:none;"></div>' +
-  '<div class="pass-strip">' +
-  '<div class="pass-seg"><div class="pass-label">Identity Owner</div><div class="pass-val">' + esc(kit.fullName) + '</div><div class="pass-sub">' + esc(kit.currentTitle) + '</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Prepared Fields</div><div class="pass-val">' + totalKitFields + '</div><div class="pass-sub">Grouped for quick copy</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Experience</div><div class="pass-val">' + esc(String(kit.totalYearsExperience)) + ' yrs</div><div class="pass-sub">' + esc(kit.location) + '</div></div>' +
-  '</div>' +
   '<div class="kit-toolbar">' +
-  '<span style="font-size:0.8125rem;color:var(--c-text-faint);">Click any field to copy to clipboard</span>' +
-  '<button class="kit-copy" id="copy-all" type="button" aria-label="Copy all application kit fields">Copy all</button>' +
+  '<span style="font-size:0.8125rem;color:var(--c-text-faint);">Use Copy on any field, or Copy all.</span>' +
+  '<button class="kit-copy" id="copy-all" type="button" data-default-label="Copy all" aria-label="Copy all application kit fields">Copy all</button>' +
   '</div>' +
   kitGroups.map((g) =>
     '<section class="kit-group"><h2 class="kit-group-title">' + esc(g.title) + '</h2>' +
@@ -191,9 +188,10 @@ function showKitToast(msg) {
   el.style.display = 'flex'
   kitToastTimer = setTimeout(() => { el.style.display = 'none' }, 2200)
 }
+const kitResetTimers = new WeakMap()
 document.addEventListener('click', async (e) => {
   const btn = e.target && e.target.closest && e.target.closest('.kit-copy')
-  if (!btn) return
+  if (!btn || btn.disabled) return
   const errEl = document.getElementById('kit-error')
   if (errEl) errEl.style.display = 'none'
   let text
@@ -209,11 +207,12 @@ document.addEventListener('click', async (e) => {
   }
   try {
     await navigator.clipboard.writeText(text)
-    const old = btn.textContent
+    const defaultLabel = btn.dataset.defaultLabel || 'Copy'
     btn.textContent = 'Copied'
     btn.classList.add('copied')
     showKitToast('Copied ' + fieldName + ' to clipboard')
-    setTimeout(() => { btn.textContent = old; btn.classList.remove('copied') }, 1200)
+    clearTimeout(kitResetTimers.get(btn))
+    kitResetTimers.set(btn, setTimeout(() => { btn.textContent = defaultLabel; btn.classList.remove('copied') }, 1200))
   } catch {
     if (errEl) {
       errEl.textContent = 'Clipboard permission blocked — select and copy the field text manually.'
@@ -300,6 +299,41 @@ ${APP_SHELL_CSS}
   transition: background 140ms ease;
 }
 .add-form button:hover { background: var(--c-accent-bg-hover); }
+.add-form-caption {
+  width: 100%;
+  font-size: 0.8125rem;
+  color: var(--c-text-faint);
+}
+.app-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.app-filter-pills {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.app-filter-pill {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 0.375rem 0.75rem;
+  min-height: 36px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  cursor: pointer;
+}
+.app-filter-pill.active {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  border-color: var(--c-accent-border);
+  font-weight: 600;
+}
 .table-wrap {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
@@ -415,25 +449,29 @@ ${APP_SHELL_CSS}
 ${renderAppShell(
   'applications',
   '<div class="page-header">' +
+  '<a class="sub-back" href="/">← Attention Inbox</a>' +
   '<div class="header-actions">' +
   '<div><h1>Applications</h1>' +
-  '<p class="subtitle">Track each application from ready to outcome — next actions and stale follow-ups surface here.</p></div>' +
+  '<p class="subtitle">Track active applications from decision to outcome.</p></div>' +
   '<a class="header-kit-link" href="/kit">Application Kit →</a>' +
   '</div>' +
   '</div>',
   '<div id="app-error" class="inline-alert" role="alert" style="display:none;"></div>' +
-  '<div class="pass-strip" id="summary">' +
-  '<div class="pass-seg"><div class="pass-label">Active</div><div class="pass-val" id="sum-active">–</div><div class="pass-sub">In-flight applications</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Next actions</div><div class="pass-val" id="sum-next">–</div><div class="pass-sub">Scheduled follow-ups</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Stale &gt;21d</div><div class="pass-val" id="sum-stale">–</div><div class="pass-sub">Needs check-in</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Waiting on me</div><div class="pass-val" id="sum-waiting">–</div><div class="pass-sub">Requires your reply</div></div>' +
-  '</div>' +
   '<form class="add-form" id="add-form" onsubmit="return addApplication(event)">' +
+  '<div class="add-form-caption">Provide a role/company note, a job post URL, or both.</div>' +
   '<select name="platform" id="platform-select" aria-label="Application platform"></select>' +
-  '<input name="url" type="url" placeholder="Job post URL (optional)" aria-label="Job post URL">' +
-  '<input name="notes" placeholder="Role &amp; company or notes (optional)" aria-label="Role and company or notes">' +
+  '<input name="url" type="url" placeholder="Job post URL" aria-label="Job post URL">' +
+  '<input name="notes" placeholder="Role &amp; company" aria-label="Role and company">' +
   '<button type="submit">Add application</button>' +
   '</form>' +
+  '<div class="app-filter-bar">' +
+  '<div class="app-filter-pills" role="group" aria-label="Filter applications">' +
+  '<button type="button" class="app-filter-pill active" id="filter-active" onclick="setAppFilter(\'active\')">Active</button>' +
+  '<button type="button" class="app-filter-pill" id="filter-closed" onclick="setAppFilter(\'closed\')">Closed</button>' +
+  '<button type="button" class="app-filter-pill" id="filter-all" onclick="setAppFilter(\'all\')">All</button>' +
+  '</div>' +
+  '<p id="summary" style="font-size:0.8125rem;color:var(--c-text-muted);"></p>' +
+  '</div>' +
   '<div id="app-list"><div class="empty">Loading applications…</div></div>' +
   '<div id="app-toast" class="toast-bar" role="status" aria-live="polite" style="display:none;"></div>'
 )}
@@ -445,9 +483,27 @@ function humanLabel(s) {
   return String(s || '').replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())
 }
 let STATUSES = []
+let ALLOWED_TRANSITIONS = {}
+let appFilter = 'active'
 let appToastTimer = null
 let pendingDeleteId = null
 let lastData = null
+const CLOSED_STATUSES = new Set(['rejected', 'withdrawn', 'ghosted', 'accepted', 'declined'])
+async function parseErrorText(res) {
+  const txt = await res.text()
+  try {
+    const parsed = JSON.parse(txt)
+    if (parsed && typeof parsed.error === 'string') return parsed.error
+  } catch {}
+  return txt || ('HTTP ' + res.status)
+}
+function setAppFilter(next) {
+  appFilter = next
+  document.querySelectorAll('.app-filter-pill').forEach((btn) => {
+    btn.classList.toggle('active', btn.id === 'filter-' + next)
+  })
+  if (lastData) render(lastData)
+}
 function showAppError(msg) {
   const el = document.getElementById('app-error')
   if (!el) return
@@ -463,26 +519,29 @@ function showAppToast(msg) {
   el.style.display = 'flex'
   appToastTimer = setTimeout(() => { el.style.display = 'none' }, 3000)
 }
-async function load() {
+async function load(restoreFocus) {
   const list = document.getElementById('app-list')
   try {
     const res = await fetch('/api/applications')
     if (!res.ok) throw new Error('HTTP ' + res.status)
     const data = await res.json()
     STATUSES = data.statuses || []
+    ALLOWED_TRANSITIONS = data.allowedTransitions || {}
     const sel = document.getElementById('platform-select')
     sel.innerHTML = (data.platforms || []).map((p) => '<option value="' + esc(p) + '">' + esc(humanLabel(p)) + '</option>').join('')
     lastData = data
     render(data)
+    if (restoreFocus && restoreFocus.id && restoreFocus.field) {
+      const target = list.querySelector('[data-app-id="' + CSS.escape(restoreFocus.id) + '"][data-field="' + CSS.escape(restoreFocus.field) + '"]')
+      if (target && typeof target.focus === 'function') target.focus()
+    }
   } catch (err) {
-    document.getElementById('sum-active').textContent = '0'
-    document.getElementById('sum-next').textContent = '0'
-    document.getElementById('sum-stale').textContent = '0'
-    document.getElementById('sum-waiting').textContent = '0'
+    const sumEl = document.getElementById('summary')
+    if (sumEl) sumEl.textContent = ''
     const sel = document.getElementById('platform-select')
     if (!sel.options.length) {
       sel.innerHTML = ['greenhouse', 'ashby', 'lever', 'linkedin', 'direct', 'other']
-        .map((p) => '<option value="' + p + '">' + p + '</option>').join('')
+        .map((p) => '<option value="' + p + '">' + esc(humanLabel(p)) + '</option>').join('')
     }
     list.innerHTML = '<div class="empty">Unable to load applications right now. Check your connection or <a href="/applications" style="color:var(--c-accent-text);font-weight:600;">retry</a>.</div>'
   }
@@ -492,27 +551,38 @@ function render(data) {
   const nextCount = data.summary.nextActions.length
   const staleCount = data.summary.stale.length
   const waitingCount = data.summary.waitingOnMe.length
-  document.getElementById('sum-active').textContent = activeCount
-  const nextEl = document.getElementById('sum-next')
-  nextEl.textContent = nextCount
-  nextEl.classList.toggle('accent-apply', nextCount > 0)
-  const staleEl = document.getElementById('sum-stale')
-  staleEl.textContent = staleCount
-  staleEl.classList.toggle('accent-alert', staleCount > 0)
-  document.getElementById('sum-waiting').textContent = waitingCount
+  const sumEl = document.getElementById('summary')
+  if (sumEl) {
+    const parts = [activeCount + ' active']
+    if (nextCount > 0) parts.push(nextCount + ' next action' + (nextCount === 1 ? '' : 's'))
+    if (staleCount > 0) parts.push(staleCount + ' stale (>21d)')
+    if (waitingCount > 0) parts.push(waitingCount + ' waiting on you')
+    sumEl.textContent = data.applications.length ? parts.join(' · ') : ''
+  }
+  const filteredApps = data.applications.filter((a) => {
+    const isClosed = CLOSED_STATUSES.has(a.status)
+    if (appFilter === 'active') return !isClosed
+    if (appFilter === 'closed') return isClosed
+    return true
+  })
   const stale = new Set(data.summary.stale.map((s) => s.id))
   const list = document.getElementById('app-list')
   if (!data.applications.length) {
     list.innerHTML = '<div class="empty">No applications yet — add your first one above or decide to apply from your Attention Inbox.</div>'
     return
   }
+  if (!filteredApps.length) {
+    list.innerHTML = '<div class="empty">No ' + esc(appFilter) + ' applications. <button type="button" class="btn-del" style="margin-left:0.5rem;" onclick="setAppFilter(\\'all\\')">Show all (' + data.applications.length + ')</button></div>'
+    return
+  }
   list.innerHTML = '<div class="table-wrap"><table class="app-table"><thead><tr>' +
     '<th>Application</th><th>Status</th><th>Next action</th><th>Due</th><th>Applied</th><th></th>' +
     '</tr></thead><tbody>' +
-    data.applications.map((a) => {
+    filteredApps.map((a) => {
       const titleText = a.notes || humanLabel(a.platform)
       const subText = a.notes ? humanLabel(a.platform) : ''
       const isConfirm = pendingDeleteId === a.id
+      const allowed = Array.isArray(ALLOWED_TRANSITIONS[a.status]) ? new Set([a.status, ...ALLOWED_TRANSITIONS[a.status]]) : null
       return '<tr' + (stale.has(a.id) ? ' class="stale"' : '') + '>' +
         '<td class="platform-cell">' + (a.url
           ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(titleText) + '</a>'
@@ -520,17 +590,17 @@ function render(data) {
         (stale.has(a.id) ? '<span class="stale-tag">STALE</span>' : '') +
         (subText ? '<span class="app-sub">' + esc(subText) + '</span>' : '') +
         '</td>' +
-        '<td data-label="Status"><select aria-label="Status" onchange="updateApplication(\\'' + esc(a.id) + '\\', {status: this.value})">' +
-        STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === a.status ? ' selected' : '') + '>' + esc(humanLabel(s)) + '</option>').join('') +
+        '<td data-label="Status"><select data-app-id="' + esc(a.id) + '" data-field="status" aria-label="Status" onchange="updateApplication(\\'' + esc(a.id) + '\\', {status: this.value}, \\'status\\')">' +
+        STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === a.status ? ' selected' : '') + (allowed && !allowed.has(s) ? ' disabled' : '') + '>' + esc(humanLabel(s)) + '</option>').join('') +
         '</select></td>' +
-        '<td data-label="Next action"><input class="action" aria-label="Next action" value="' + esc(a.nextAction) + '" placeholder="Add next step..." ' +
-        'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextAction: this.value})"></td>' +
-        '<td data-label="Due"><input type="date" aria-label="Due date" value="' + esc(a.nextActionDue) + '" ' +
-        'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextActionDue: this.value})"></td>' +
+        '<td data-label="Next action"><input class="action" data-app-id="' + esc(a.id) + '" data-field="nextAction" aria-label="Next action" value="' + esc(a.nextAction) + '" placeholder="Add next step..." ' +
+        'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextAction: this.value}, \\'nextAction\\')"></td>' +
+        '<td data-label="Due"><input type="date" data-app-id="' + esc(a.id) + '" data-field="nextActionDue" aria-label="Due date" value="' + esc(a.nextActionDue) + '" ' +
+        'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextActionDue: this.value}, \\'nextActionDue\\')"></td>' +
         '<td data-label="Applied" class="date-cell">' + esc(a.appliedAt ? String(a.appliedAt).slice(0, 10) : '—') + '</td>' +
         '<td>' + (isConfirm
-          ? '<div class="del-group"><button type="button" class="btn-del confirming" onclick="deleteApplication(\\'' + esc(a.id) + '\\')">Confirm?</button><button type="button" class="btn-del" onclick="cancelDelete()">Cancel</button></div>'
-          : '<button type="button" class="btn-del" aria-label="Remove application" onclick="requestDelete(\\'' + esc(a.id) + '\\')">Remove</button>') +
+          ? '<div class="del-group"><button type="button" class="btn-del confirming" data-del-confirm="' + esc(a.id) + '" onclick="deleteApplication(\\'' + esc(a.id) + '\\')">Confirm?</button><button type="button" class="btn-del" onclick="cancelDelete(\\'' + esc(a.id) + '\\')">Cancel</button></div>'
+          : '<button type="button" class="btn-del" data-del-trigger="' + esc(a.id) + '" aria-label="Remove application" onclick="requestDelete(\\'' + esc(a.id) + '\\')">Remove</button>') +
         '</td>' +
         '</tr>'
     }).join('') +
@@ -538,23 +608,43 @@ function render(data) {
 }
 function requestDelete(id) {
   pendingDeleteId = id
-  if (lastData) render(lastData)
+  if (lastData) {
+    render(lastData)
+    const confirmBtn = document.querySelector('[data-del-confirm="' + CSS.escape(id) + '"]')
+    if (confirmBtn) confirmBtn.focus()
+  }
 }
-function cancelDelete() {
+function cancelDelete(id) {
   pendingDeleteId = null
-  if (lastData) render(lastData)
+  if (lastData) {
+    render(lastData)
+    if (id) {
+      const triggerBtn = document.querySelector('[data-del-trigger="' + CSS.escape(id) + '"]')
+      if (triggerBtn) triggerBtn.focus()
+    }
+  }
 }
-async function updateApplication(id, patch) {
+async function updateApplication(id, patch, field) {
   showAppError('')
+  showAppToast('Saving…')
   try {
     const res = await fetch('/api/applications/update', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ id }, patch)),
     })
-    if (!res.ok) { showAppError('Could not update application: ' + await res.text()); load(); return }
-    showAppToast('Application updated')
-    load()
+    if (!res.ok) { showAppError('Could not update application: ' + await parseErrorText(res)); load({ id, field }); return }
+    const data = await res.json()
+    if (lastData && data.application) {
+      const idx = lastData.applications.findIndex((a) => a.id === id)
+      if (idx >= 0) lastData.applications[idx] = data.application
+      if (field === 'status') render(lastData)
+    }
+    showAppToast('Saved')
+    if (field === 'status') {
+      const target = document.querySelector('[data-app-id="' + CSS.escape(id) + '"][data-field="status"]')
+      if (target) target.focus()
+    }
   } catch {
     showAppError('Network error while updating application.')
   }
@@ -568,7 +658,7 @@ async function deleteApplication(id) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     })
-    if (!res.ok) { showAppError('Could not remove application: ' + await res.text()); return }
+    if (!res.ok) { showAppError('Could not remove application: ' + await parseErrorText(res)); return }
     showAppToast('Application removed')
     load()
   } catch {
@@ -599,7 +689,7 @@ async function addApplication(e) {
         notes: notesVal || undefined,
       }),
     })
-    if (!res.ok) { showAppError('Could not add application: ' + await res.text()); return false }
+    if (!res.ok) { showAppError('Could not add application: ' + await parseErrorText(res)); return false }
     form.reset()
     showAppToast('Application added')
     load()

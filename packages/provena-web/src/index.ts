@@ -56,20 +56,6 @@ import { APPLICATIONS_PAGE, KIT_PAGE } from './application-pages.js'
 
 const TIMELINE = profileToTimeline(profile, updatedAt)
 
-const COMPASS_HTML = (() => {
-  const compass = computeCareerCompass(profile)
-  const n = narrateCompass(compass, TIMELINE)
-  const sections = [
-    '<div class="status ' + (compass.readiness === 'ready' ? 'ok' : compass.readiness === 'unknown' ? 'neutral' : 'warn') + '">' + n.status + '</div>',
-    '<p class="headline">' + n.headline + '</p>',
-    n.strengths.length ? '<div class="fact"><span class="label">Strengths</span><ul>' + n.strengths.map(s => '<li>' + s + '</li>').join('') + '</ul></div>' : '',
-    n.gapLabel ? '<div class="fact"><span class="label">Evidence gap</span><ul><li>' + n.gapLabel + '</li></ul></div>' : '',
-    '<div class="fact"><span class="label">Next step</span><p>' + n.nextStep + '</p></div>',
-    n.why.length ? '<details class="why"><summary>Why this conclusion</summary><ul>' + n.why.map(l => '<li>' + l + '</li>').join('') + '</ul></details>' : '',
-  ].filter(Boolean).join('')
-  return sections
-})()
-
 interface Env {
   PROVENA_KV: KVNamespace
   DATABASE_URL?: string
@@ -110,572 +96,6 @@ async function resolveOpportunityState(
   const opp = env.PROVENA_KV ? await new KvOpportunityRepository(env.PROVENA_KV).findById(id) : null
   return opp ? { assessed: true, decision: opp.userDecision } : null
 }
-
-interface Capture {
-  id: string
-  content: string
-  createdAt: string
-  status: 'pending'
-}
-
-const EVENTS = ['timeline_open', 'capture_created', 'capture_curated', 'current_chapter_clicked'] as const
-type EventName = (typeof EVENTS)[number]
-
-async function recordEvent(env: Env, name: EventName) {
-  const raw = await env.PROVENA_KV.get('events', 'json')
-  const events = (raw as { events: { name: EventName; at: string }[] } | null)?.events ?? []
-  events.push({ name, at: new Date().toISOString() })
-  await env.PROVENA_KV.put('events', JSON.stringify({ events }))
-}
-
-const PAGE = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-${FONTS_HEAD}
-${THEME_INIT_SCRIPT}
-<title>Provena — Professional Journey</title>
-<style>
-${APP_SHELL_CSS}
-.hero { padding: 0; }
-section { margin-top: 1.75rem; }
-section:first-child { margin-top: 0; }
-h2 {
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--c-text-muted);
-  margin-bottom: 0.75rem;
-}
-.chapter {
-  background: var(--c-surface);
-  color: var(--c-text);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
-.chapter-top {
-  padding: 1.375rem 1.5rem;
-  border-bottom: 1px solid var(--c-border);
-}
-.chapter .role {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--c-text);
-  line-height: 1.25;
-}
-.chapter .org { color: var(--c-text-muted); font-size: 0.9375rem; margin-top: 0.25rem; }
-.chapter-foot {
-  padding: 0.9375rem 1.5rem;
-  background: var(--c-surface-subtle);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.875rem;
-}
-.chapter .meta {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--c-text-faint);
-  font-variant-numeric: tabular-nums;
-}
-.chapter .continue {
-  width: auto;
-  margin-top: 0;
-  padding: 0.5625rem 1rem;
-  min-height: 38px;
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  background: var(--c-accent-bg);
-  color: var(--c-white);
-  border: 1px solid var(--c-accent-bg);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background 140ms ease;
-}
-.chapter .continue:hover { background: var(--c-accent-bg-hover); }
-
-.compass {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-  padding: 1.25rem 1.375rem;
-}
-.compass .status {
-  font-size: 0.875rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--c-text);
-}
-.compass .status::before {
-  content: '';
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--c-apply);
-  flex: 0 0 auto;
-}
-.compass .status.warn::before { background: var(--c-consider); }
-.compass .status.neutral::before { background: var(--c-text-faint); }
-.compass .headline { font-size: 0.9375rem; line-height: 1.55; color: var(--c-text-muted); margin-top: 0.5rem; }
-.compass .fact {
-  margin-top: 1rem;
-  padding-top: 0.875rem;
-  border-top: 1px solid var(--c-border);
-}
-.compass .label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--c-text-faint);
-}
-.compass ul { margin: 0.375rem 0 0 1.125rem; }
-.compass li { font-size: 0.875rem; color: var(--c-text-muted); margin-bottom: 0.25rem; }
-.compass .fact p { font-size: 0.875rem; color: var(--c-text-muted); margin-top: 0.25rem; }
-.compass details { margin-top: 1rem; padding-top: 0.875rem; border-top: 1px solid var(--c-border); }
-.compass details summary {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--c-text-muted);
-}
-.compass details ul { margin: 0.5rem 0 0 1.125rem; }
-
-.market-banner {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-  overflow: hidden;
-}
-.market-banner .header {
-  padding: 0.75rem 1.125rem;
-  background: var(--c-surface-subtle);
-  border-bottom: 1px solid var(--c-border);
-  font-size: 0.8125rem;
-  color: var(--c-text-muted);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-.market-banner .pulse {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--c-apply);
-  display: inline-block;
-}
-.market-banner .stats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-}
-.market-banner .stat-box {
-  padding: 1rem 1.125rem;
-  border-right: 1px solid var(--c-border);
-}
-.market-banner .stat-box:last-child { border-right: none; }
-.market-banner .stat-val {
-  font-size: 1.375rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text);
-}
-.market-banner .stat-lbl {
-  font-size: 0.8125rem;
-  color: var(--c-text-faint);
-  margin-top: 0.125rem;
-}
-.market-banner .action {
-  padding: 0.75rem 1.125rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.8125rem;
-  border-top: 1px solid var(--c-border);
-  background: var(--c-surface-subtle);
-}
-.market-banner .action.has-attention { background: var(--c-accent-soft); }
-.market-banner .attention-pill {
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: var(--c-surface);
-  color: var(--c-text-muted);
-  border: 1px solid var(--c-border);
-  padding: 0.2rem 0.625rem;
-  border-radius: var(--radius-pill);
-}
-.market-banner .attention-pill.active {
-  background: var(--c-accent-bg);
-  color: var(--c-white);
-  border-color: var(--c-accent-bg);
-}
-.market-banner .action a {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--c-accent-text);
-  text-decoration: none;
-}
-.market-banner .action a:hover { text-decoration: underline; }
-
-.experience {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xs);
-  padding: 1.125rem 1.25rem;
-  margin-bottom: 0.75rem;
-}
-.experience .role { font-weight: 600; font-size: 0.9375rem; color: var(--c-text); }
-.experience .org { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
-.experience .dates {
-  font-family: var(--font-mono);
-  color: var(--c-text-faint);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  margin-top: 0.25rem;
-}
-.experience .hitos { font-size: 0.8125rem; color: var(--c-text-faint); margin-top: 0.25rem; }
-.experience .caps { margin-top: 0.625rem; display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.tag {
-  background: var(--c-surface-hover);
-  border: 1px solid var(--c-border);
-  color: var(--c-text-muted);
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 0.1875rem 0.5625rem;
-  border-radius: var(--radius-pill);
-}
-#captures-empty.ok {
-  color: var(--c-apply);
-  font-size: 0.875rem;
-  font-weight: 500;
-  background: var(--c-apply-bg);
-  border: 1px solid var(--c-apply-border);
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1rem;
-}
-details summary {
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--c-text-muted);
-  padding: 0.5rem 0;
-}
-.capture {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xs);
-  padding: 0.9375rem 1.125rem;
-  margin-bottom: 0.625rem;
-}
-.capture p { font-size: 0.9375rem; color: var(--c-text); }
-.capture time {
-  display: block;
-  margin-top: 0.375rem;
-  font-family: var(--font-mono);
-  color: var(--c-text-faint);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-.composer {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-  padding: 1.125rem 1.25rem;
-}
-button {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  min-height: 44px;
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  background: var(--c-accent-bg);
-  color: var(--c-white);
-  border: 1px solid var(--c-accent-bg);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  margin-top: 0.75rem;
-  transition: background 140ms ease;
-}
-button:hover { background: var(--c-accent-bg-hover); }
-.action-bar button { margin-top: 0; }
-textarea {
-  width: 100%;
-  min-height: 5.5rem;
-  font-size: 0.9375rem;
-  padding: 0.75rem;
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--c-surface);
-  color: var(--c-text);
-  resize: vertical;
-  font-family: var(--font-sans);
-  margin-top: 0.625rem;
-}
-.quick { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.quick button {
-  width: auto;
-  min-height: 34px;
-  padding: 0.375rem 0.75rem;
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  background: var(--c-surface-hover);
-  color: var(--c-text);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-pill);
-  margin: 0;
-}
-.quick button:hover { border-color: var(--c-border-strong); background: var(--c-surface); }
-#status { margin-top: 0.625rem; font-size: 0.8125rem; color: var(--c-text-muted); }
-.hidden { display: none; }
-</style>
-</head>
-<body>
-${renderAppShell(
-  'story',
-  '<div class="hero">' +
-  '<h1 id="name"></h1>' +
-  '<p class="subtitle" id="title"></p>' +
-  '</div>',
-  '<div class="split-view" style="--split-threshold: 56rem;">' +
-  '<div style="flex: 1.5;">' +
-  '<section>' +
-  '<h2>Current chapter</h2>' +
-  '<div class="chapter" id="chapter">' +
-  '<div class="chapter-top">' +
-  '<div class="role" id="chapter-role"></div>' +
-  '<div class="org" id="chapter-org"></div>' +
-  '</div>' +
-  '<div class="chapter-foot">' +
-  '<div class="meta" id="chapter-meta"></div>' +
-  '<button type="button" class="continue" onclick="chapterClick()">Log milestone</button>' +
-  '</div>' +
-  '</div>' +
-  '</section>' +
-  '<section id="add-form" class="hidden">' +
-  '<div class="composer">' +
-  '<div class="quick" id="quick"></div>' +
-  '<textarea id="content" aria-label="Add evidence to your story" placeholder="I just..."></textarea>' +
-  '<div class="action-bar" style="display:flex;gap:0.5rem;">' +
-  '<button type="button" id="save-capture-btn" onclick="save()">Add to my story</button>' +
-  '<button type="button" onclick="hideAdd()" style="width:auto;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border-strong);">Cancel</button>' +
-  '</div>' +
-  '<p id="status" role="status" aria-live="polite"></p>' +
-  '</div>' +
-  '</section>' +
-  '<section>' +
-  '<h2>Recent evidence</h2>' +
-  '<div id="captures"></div>' +
-  '<p id="captures-empty" class="hidden ok">No uncurated captures pending.</p>' +
-  '</section>' +
-  '<section>' +
-  '<details>' +
-  '<summary id="experiences-summary"></summary>' +
-  '<div id="experiences"></div>' +
-  '</details>' +
-  '</section>' +
-  '</div>' +
-  '<div style="flex: 1; display: flex; flex-direction: column; gap: 1.5rem;">' +
-  '<section>' +
-  '<h2>Market Activity</h2>' +
-  '<div class="market-banner">' +
-  '<div class="header"><span class="pulse"></span><span>Continuous Observation</span></div>' +
-  '<div class="stats">' +
-  '<div class="stat-box"><div class="stat-val" id="home-sources-count">…</div><div class="stat-lbl">Active Sources</div></div>' +
-  '<div class="stat-box"><div class="stat-val" id="home-observed-count">…</div><div class="stat-lbl">Observed Roles</div></div>' +
-  '</div>' +
-  '<div class="action" id="home-market-action">' +
-  '<span class="attention-pill" id="home-attention-pill">Checking inbox…</span>' +
-  '<a href="/opportunities">Open Inbox →</a>' +
-  '</div>' +
-  '</div>' +
-  '</section>' +
-  '<section>' +
-  '<h2>Career Compass</h2>' +
-  '<div class="compass" id="compass"></div>' +
-  '</section>' +
-  '</div>' +
-  '</div>'
-)}
-<script>
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
-    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-  })
-}
-const profile = ${JSON.stringify(profile)}
-const timeline = ${JSON.stringify(TIMELINE)}
-
-document.getElementById('name').textContent = profile.identity.person.name
-document.getElementById('title').textContent = timeline.title
-
-const current = timeline.experiences.find(e => !e.end) || timeline.experiences[0]
-if (current) {
-  document.getElementById('chapter-role').textContent = current.title
-  document.getElementById('chapter-org').textContent = current.organization
-  document.getElementById('chapter-meta').innerHTML =
-    'Active · ' + (current.hitos || 0) + (current.hitos === 1 ? ' milestone' : ' milestones') + ' · Last evolution: <span id="last-evo">…</span>'
-}
-
-document.getElementById('experiences-summary').textContent =
-  'See full story (' + timeline.experiences.length + ' experiences)'
-
-document.getElementById('compass').innerHTML = ${JSON.stringify(COMPASS_HTML)}
-
-document.getElementById('experiences').innerHTML = timeline.experiences.map(e => {
-  const dates = e.end ? e.start + ' — ' + e.end : e.start + ' — present'
-  return '<div class="experience"><div class="role">' + esc(e.title) + '</div>' +
-    '<div class="org">' + esc(e.organization) + '</div>' +
-    '<div class="dates">' + esc(dates) + '</div>' +
-    (e.hitos ? '<div class="hitos">' + e.hitos + (e.hitos === 1 ? ' milestone' : ' milestones') + '</div>' : '') +
-    '<div class="caps">' + e.capabilities.map(c => '<span class="tag">' + esc(c) + '</span>').join('') + '</div></div>'
-}).join('')
-
-const PROMPTS = ['I just finished…', 'I learned…', 'I achieved…', 'I am working on…']
-document.getElementById('quick').innerHTML = PROMPTS.map(p => '<button type="button" onclick="setPrompt(\\'' + p + '\\')">' + p.replace('…', '') + '</button>').join('')
-
-function setPrompt(p) {
-  const ta = document.getElementById('content')
-  ta.value = p.replace('…', '') + ' '
-  ta.placeholder = ''
-  ta.focus()
-}
-
-function showAdd() {
-  document.getElementById('add-form').classList.remove('hidden')
-  document.getElementById('add-form').scrollIntoView({ behavior: 'smooth' })
-  document.getElementById('content').focus()
-}
-
-function hideAdd() {
-  document.getElementById('add-form').classList.add('hidden')
-  document.getElementById('status').textContent = ''
-}
-
-function chapterClick() {
-  fire('current_chapter_clicked')
-  showAdd()
-}
-
-function fire(name) {
-  fetch('/api/event', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ event: name }),
-  }).catch(() => {})
-}
-
-function daysSince(dateStr) {
-  const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000)
-  if (days <= 0) return 'today'
-  return days + (days === 1 ? ' day ago' : ' days ago')
-}
-
-async function loadCaptures() {
-  let inbox = []
-  try {
-    const res = await fetch('/api/captures')
-    if (!res.ok) throw new Error('bad response')
-    inbox = (await res.json()).inbox
-  } catch {
-    document.getElementById('last-evo').textContent = daysSince(timeline.updatedAt)
-    document.getElementById('captures-empty').textContent = "Couldn't load recent evidence — try reopening."
-    document.getElementById('captures-empty').classList.remove('hidden', 'ok')
-    return
-  }
-  const dates = inbox.map(c => c.createdAt)
-  const lastEvo = dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : timeline.updatedAt
-  document.getElementById('last-evo').textContent = daysSince(lastEvo)
-  if (inbox.length === 0) {
-    document.getElementById('captures-empty').classList.remove('hidden')
-  } else {
-    document.getElementById('captures').innerHTML = inbox.map(c =>
-      '<div class="capture"><p>' + esc(c.content) + '</p><time>' + esc(c.createdAt) + '</time></div>'
-    ).join('')
-  }
-}
-
-async function save() {
-  const btn = document.getElementById('save-capture-btn')
-  const content = document.getElementById('content').value.trim()
-  if (!content) {
-    document.getElementById('status').textContent = 'Enter a milestone or note first.'
-    document.getElementById('content').focus()
-    return
-  }
-  if (btn) btn.disabled = true
-  document.getElementById('status').textContent = 'Saving...'
-  try {
-    const res = await fetch('/api/capture', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content }),
-    })
-    if (res.ok) {
-      document.getElementById('status').textContent = 'Added to your story.'
-      document.getElementById('content').value = ''
-      fire('capture_created')
-      loadCaptures()
-    } else {
-      document.getElementById('status').textContent = 'Error: ' + (await res.text())
-    }
-  } catch {
-    document.getElementById('status').textContent = 'Network error — could not save note. Please retry.'
-  } finally {
-    if (btn) btn.disabled = false
-  }
-}
-
-async function loadMarketSummary() {
-  const [srcOutcome, oppOutcome] = await Promise.allSettled([
-    fetch('/api/sources').then(r => r.ok ? r.json() : Promise.reject(r.status)),
-    fetch('/api/opportunities?tab=needs-attention&limit=1').then(r => r.ok ? r.json() : Promise.reject(r.status)),
-  ])
-  const countEl = document.getElementById('home-sources-count')
-  const obsEl = document.getElementById('home-observed-count')
-  if (srcOutcome.status === 'fulfilled') {
-    const sources = Array.isArray(srcOutcome.value.sources) ? srcOutcome.value.sources : []
-    if (countEl) countEl.textContent = String(sources.length)
-    if (obsEl) {
-      const total = sources.reduce((acc, s) => acc + (parseInt(String(s.jobsObserved).replace(/,/g, ''), 10) || 0), 0)
-      obsEl.textContent = total.toLocaleString()
-    }
-  } else {
-    if (countEl) countEl.textContent = '—'
-    if (obsEl) obsEl.textContent = '—'
-  }
-  const pill = document.getElementById('home-attention-pill')
-  const actionBar = document.getElementById('home-market-action')
-  if (oppOutcome.status === 'fulfilled') {
-    const att = (oppOutcome.value.counts && oppOutcome.value.counts['needs-attention']) || 0
-    if (pill) {
-      pill.textContent = att + (att === 1 ? ' requires attention' : ' require attention')
-      pill.classList.toggle('active', att > 0)
-    }
-    if (actionBar) actionBar.classList.toggle('has-attention', att > 0)
-  } else if (pill) {
-    pill.textContent = 'Status unavailable'
-  }
-}
-
-loadCaptures()
-loadMarketSummary()
-fire('timeline_open')
-</script>
-</body>
-</html>`
 
 const markdownRenderer = new MarkdownResumeRenderer()
 const htmlRenderer = new HtmlResumeRenderer()
@@ -804,7 +224,7 @@ ${htmlRenderer.renderStyles()}
 
 @media screen {
   .cv-sheet .cv-chip { font-size: 0.75rem !important; line-height: 1.35 !important; padding: 0.15rem 0.5rem !important; }
-  .cv-sheet .summary { max-width: 56ch; text-wrap: pretty; }
+  .cv-sheet .summary, .cv-sheet p.summary { max-width: 52ch !important; text-wrap: pretty; }
   .cv-sheet .cv-document-article p, .cv-sheet .cv-document-article li { max-width: 62ch; text-wrap: pretty; }
   .cv-sheet .cv-document-article-header span, .cv-sheet time { white-space: nowrap; flex-shrink: 0; }
 }
@@ -908,18 +328,12 @@ ${renderAppShell(
   '<h1>Identity</h1>' +
   '<p class="subtitle">Your canonical professional identity model. Maintain it once, derive everywhere.</p>' +
   '<div class="canonical-banner">' +
-  '<span class="canonical-badge">Read-only Projection · Synced ' + updatedAt + '</span>' +
-  '<p>Derived from your plain-YAML identity workspace (<code>profiles/valentin</code> via <code>npm run profile:sync</code>) and shared with Career Compass and Protocol v1 evaluations.</p>' +
+  '<span class="canonical-badge">Read-only Projection · Synced ' + updatedAt + ' · ' + profile.identity.experienceIds.length + ' experiences</span>' +
+  '<p>Synced from your YAML career profile and shared with every evaluation.</p>' +
   '</div>' +
   '</div>',
   '<div class="cv-workspace split-view" style="--split-threshold: 64rem;">' +
   '<aside class="cv-workspace-sidebar">' +
-  '<div class="identity-health">' +
-  '<div class="health-title">Identity Health</div>' +
-  '<div class="health-item">100% evidence-backed capabilities</div>' +
-  '<div class="health-item">' + profile.identity.experienceIds.length + ' verified career records</div>' +
-  '<div class="health-item">Canonical YAML synchronized</div>' +
-  '</div>' +
   '<section>' +
   '<label for="role">Projection Target Role</label>' +
   '<input id="role" list="roles" placeholder="Staff Software Engineer">' +
@@ -941,35 +355,44 @@ ${renderAppShell(
   '<div class="check"><label><input type="checkbox" id="autoSummary"> Auto-generate from canonical identity</label></div>' +
   '</section>' +
   '<section>' +
-  '<label>Included experience</label>' +
+  '<fieldset style="border:none;padding:0;margin:0;">' +
+  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.375rem;">' +
+  '<legend style="font-size:0.8125rem;font-weight:600;color:var(--c-text-muted);">Included experience</legend>' +
+  '<span style="font-size:0.75rem;display:inline-flex;gap:0.5rem;"><a href="#" onclick="toggleGroup(\'exp\',true);return false" style="color:var(--c-accent-text);">All</a><a href="#" onclick="toggleGroup(\'exp\',false);return false" style="color:var(--c-text-faint);">None</a></span>' +
+  '</div>' +
   '<div class="check" id="experiences"></div>' +
+  '</fieldset>' +
   '</section>' +
   '<section>' +
-  '<label>Recommended focus (derived from Compass strengths)</label>' +
+  '<fieldset style="border:none;padding:0;margin:0;">' +
+  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.375rem;">' +
+  '<legend style="font-size:0.8125rem;font-weight:600;color:var(--c-text-muted);">Emphasized capabilities</legend>' +
+  '<span style="font-size:0.75rem;display:inline-flex;gap:0.5rem;"><a href="#" onclick="toggleGroup(\'cap\',true);return false" style="color:var(--c-accent-text);">All</a><a href="#" onclick="toggleGroup(\'cap\',false);return false" style="color:var(--c-text-faint);">None</a></span>' +
+  '</div>' +
   '<div class="check" id="caps"></div>' +
+  '</fieldset>' +
   '</section>' +
-  '<div class="meta meta-neutral" id="meta" data-meta="count"></div>' +
-  '<div class="meta" id="readiness" data-meta="readiness"></div>' +
+  '<div class="meta meta-neutral" id="meta" data-meta="count" aria-live="polite"></div>' +
   '<div class="your-cv">Export</div>' +
   '<div class="row">' +
-  '<button type="button" onclick="exportPdf()">Download PDF</button>' +
-  '<button type="button" class="btn-secondary" onclick="exportJsonResume()">JSON Resume</button>' +
+  '<button type="button" data-export-btn disabled onclick="exportPdf()">Download PDF</button>' +
+  '<button type="button" class="btn-secondary" data-export-btn disabled onclick="exportJsonResume()">JSON Resume</button>' +
   '</div>' +
   '</aside>' +
   '<div class="cv-canvas">' +
-  '<div class="cv-sheet" id="sheet"></div>' +
+  '<div class="cv-sheet" id="sheet"><p style="color:#64748b;padding:2rem;font-size:0.9rem;">Rendering identity projection…</p></div>' +
   '</div>' +
   '</div>' +
   '<div class="action-bar cv-action-bar">' +
   '<div class="row">' +
-  '<button type="button" class="btn-secondary" onclick="openCustomize()">Projection Settings</button>' +
-  '<button type="button" onclick="exportPdf()">Download PDF</button>' +
+  '<button type="button" id="open-customize-btn" class="btn-secondary" onclick="openCustomize()">Projection Settings</button>' +
+  '<button type="button" data-export-btn disabled onclick="exportPdf()">Download PDF</button>' +
   '</div>' +
   '</div>' +
   '<div class="bottom-sheet-overlay" onclick="closeCustomize()"></div>' +
-  '<div class="bottom-sheet" inert>' +
+  '<div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" inert>' +
   '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">' +
-  '<h2 style="font-size:0.9375rem;font-weight:700;">Projection Settings</h2>' +
+  '<h2 id="sheet-title" style="font-size:0.9375rem;font-weight:700;">Projection Settings</h2>' +
   '<button type="button" class="btn-secondary" onclick="closeCustomize()" style="width:auto;margin-top:0;padding:0.375rem 0.75rem;">Done</button>' +
   '</div>' +
   '<section>' +
@@ -997,11 +420,10 @@ ${renderAppShell(
   '<div class="check" id="experiences-bs"></div>' +
   '</section>' +
   '<section>' +
-  '<label>Recommended focus (derived from Compass strengths)</label>' +
+  '<label>Emphasized capabilities</label>' +
   '<div class="check" id="caps-bs"></div>' +
   '</section>' +
   '<div class="meta meta-neutral" id="meta-bs" data-meta="count"></div>' +
-  '<div class="meta" id="readiness-bs" data-meta="readiness"></div>' +
   '<div class="your-cv">Export</div>' +
   '<div class="row">' +
   '<button type="button" onclick="exportPdf()">Download PDF</button>' +
@@ -1070,6 +492,12 @@ function syncElements(source) {
   }
 }
 
+function toggleGroup(kind, checked) {
+  const attr = kind === 'exp' ? '[data-exp]' : '[data-cap]'
+  document.querySelectorAll(attr).forEach(el => { el.checked = checked })
+  preview()
+}
+
 function buildContext() {
   const roleEl = document.getElementById('role')
   const role = roleEl ? roleEl.value.trim() : ''
@@ -1110,16 +538,13 @@ async function runPreview() {
       return
     }
     lastResult = await res.json()
+    document.querySelectorAll('[data-export-btn]').forEach(btn => { btn.disabled = false })
     document.getElementById('sheet').innerHTML = lastResult.docHtml
     const cv = lastResult.cv
     const summaryText = 'Included ' + cv.experiences.length + ' of ' + profile.identity.experienceIds.length + ' experiences.'
     document.querySelectorAll('[data-meta="count"]').forEach(meta => {
       meta.textContent = summaryText
       meta.style.display = 'block'
-    })
-    document.querySelectorAll('[data-meta="readiness"]').forEach(readiness => {
-      readiness.textContent = lastResult.readiness ? 'Notice: ' + lastResult.readiness : ''
-      readiness.style.display = lastResult.readiness ? 'block' : 'none'
     })
   } catch {
     document.getElementById('sheet').innerHTML = '<div class="inline-alert" role="alert" style="margin:1.25rem;">Network error while generating preview. <button type="button" onclick="runPreview()" style="width:auto;margin:0 0 0 0.5rem;min-height:32px;padding:0.25rem 0.625rem;">Retry</button></div>'
@@ -1151,9 +576,16 @@ function exportJsonResume() {
   a.click()
 }
 
+let lastFocusedBeforeSheet = null
 function openCustomize() {
+  lastFocusedBeforeSheet = document.activeElement
   const sheet = document.querySelector('.bottom-sheet')
-  if (sheet) { sheet.removeAttribute('inert'); sheet.classList.add('open') }
+  if (sheet) {
+    sheet.removeAttribute('inert')
+    sheet.classList.add('open')
+    const firstFocus = sheet.querySelector('button, input, select')
+    if (firstFocus && typeof firstFocus.focus === 'function') firstFocus.focus()
+  }
   document.querySelector('.bottom-sheet-overlay')?.classList.add('open')
 }
 
@@ -1161,11 +593,25 @@ function closeCustomize() {
   const sheet = document.querySelector('.bottom-sheet')
   if (sheet) { sheet.classList.remove('open'); sheet.setAttribute('inert', '') }
   document.querySelector('.bottom-sheet-overlay')?.classList.remove('open')
+  const trigger = lastFocusedBeforeSheet || document.getElementById('open-customize-btn')
+  if (trigger && typeof trigger.focus === 'function') trigger.focus()
+  lastFocusedBeforeSheet = null
 }
 
 document.addEventListener('keydown', (e) => {
+  const sheet = document.querySelector('.bottom-sheet')
+  if (!sheet || !sheet.classList.contains('open')) return
   if (e.key === 'Escape') {
     closeCustomize()
+    return
+  }
+  if (e.key === 'Tab') {
+    const focusables = Array.from(sheet.querySelectorAll('button, input, select, a[href], [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled)
+    if (!focusables.length) return
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
   }
 })
 
@@ -1344,9 +790,9 @@ button:hover { background: var(--c-accent-bg-hover); }
 ${renderAppShell(
   'opportunities',
   '<div class="page-header">' +
-  '<a class="sub-back" href="/opportunities">← Attention Inbox</a>' +
+  '<a class="sub-back" href="/">← Attention Inbox</a>' +
   '<h1>Evaluate an opportunity</h1>' +
-  '<p class="subtitle">Enter a job posting URL or paste a description to see the full deterministic evidence trace against your canonical identity.</p>' +
+  '<p class="subtitle">Enter a job posting URL or paste a description to see the deterministic evidence trace against your canonical identity.</p>' +
   '</div>',
   '<div class="split-view" style="--split-threshold: 54rem;">' +
   '<div class="eval-panel">' +
@@ -1354,13 +800,13 @@ ${renderAppShell(
   '<label for="jobUrl">Job Posting URL</label>' +
   '<div class="url-row">' +
   '<input id="jobUrl" type="url" placeholder="https://boards.greenhouse.io/...">' +
-  '<button type="submit" style="width:auto;margin-top:0;padding:0.625rem 1rem;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border-strong);">Fetch &amp; Evaluate</button>' +
+  '<button id="fetch-eval-btn" type="submit" style="width:auto;margin-top:0;padding:0.625rem 1rem;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border-strong);">Fetch &amp; Evaluate</button>' +
   '</div>' +
   '</form>' +
   '<label for="jd">Or Paste Job Description</label>' +
   '<textarea id="jd" placeholder="Paste job description text here..."></textarea>' +
   '<div class="action-bar">' +
-  '<button type="button" onclick="evaluateJD()">Evaluate Text</button>' +
+  '<button id="text-eval-btn" type="button" onclick="evaluateJD()">Evaluate Text</button>' +
   '</div>' +
   '</div>' +
   '<div>' +
@@ -1374,6 +820,30 @@ function esc(s) {
     return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   })
 }
+function humanVerdict(v) {
+  const k = String(v || '').toLowerCase()
+  if (k === 'strong-candidate' || k === 'apply') return 'Apply'
+  if (k === 'consider') return 'Consider'
+  if (k === 'abstain') return 'Abstain'
+  if (k === 'skip') return 'Skip'
+  return 'Unresolved'
+}
+async function parseErrorText(res) {
+  const txt = await res.text()
+  try {
+    const parsed = JSON.parse(txt)
+    if (parsed && typeof parsed.error === 'string') return parsed.error
+  } catch {}
+  return txt || ('HTTP ' + res.status)
+}
+function humanVerdict(v) {
+  const k = String(v || '').toLowerCase()
+  if (k === 'strong-candidate' || k === 'apply') return 'Apply'
+  if (k === 'consider') return 'Consider'
+  if (k === 'abstain') return 'Abstain'
+  if (k === 'skip') return 'Skip'
+  return 'Unresolved'
+}
 const result = document.getElementById('result')
 let lastEv = null
 async function evaluateUrl() {
@@ -1383,6 +853,8 @@ async function evaluateUrl() {
     document.getElementById('jobUrl').focus()
     return
   }
+  const btn = document.getElementById('fetch-eval-btn')
+  if (btn) { btn.disabled = true; btn.textContent = 'Fetching…' }
   result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Fetching job description...</p></div>'
   try {
     const res = await fetch('/api/evaluate-url', {
@@ -1390,7 +862,7 @@ async function evaluateUrl() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url }),
     })
-    if (!res.ok) { result.innerHTML = '<div class="inline-alert" role="alert">Error: ' + esc(await res.text()) + '</div>'; return }
+    if (!res.ok) { result.innerHTML = '<div class="inline-alert" role="alert">' + esc(await parseErrorText(res)) + '</div>'; return }
     const ev = await res.json()
     lastEv = ev
     if (ev.rawOpportunity && ev.rawOpportunity.description) {
@@ -1399,6 +871,8 @@ async function evaluateUrl() {
     result.innerHTML = renderResult(ev)
   } catch {
     result.innerHTML = '<div class="inline-alert" role="alert">Network error while fetching URL. Please retry.</div>'
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Fetch & Evaluate' }
   }
 }
 async function evaluateJD() {
@@ -1408,6 +882,8 @@ async function evaluateJD() {
     document.getElementById('jd').focus()
     return
   }
+  const btn = document.getElementById('text-eval-btn')
+  if (btn) { btn.disabled = true; btn.textContent = 'Evaluating…' }
   result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Evaluating fit against your canonical identity...</p></div>'
   try {
     const res = await fetch('/api/evaluate', {
@@ -1415,12 +891,14 @@ async function evaluateJD() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jd }),
     })
-    if (!res.ok) { result.innerHTML = '<div class="inline-alert" role="alert">Error: ' + esc(await res.text()) + '</div>'; return }
+    if (!res.ok) { result.innerHTML = '<div class="inline-alert" role="alert">' + esc(await parseErrorText(res)) + '</div>'; return }
     const ev = await res.json()
     lastEv = ev
     result.innerHTML = renderResult(ev)
   } catch {
     result.innerHTML = '<div class="inline-alert" role="alert">Network error while evaluating text. Please retry.</div>'
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Evaluate Text' }
   }
 }
 const initUrl = new URLSearchParams(location.search).get('url')
@@ -1431,10 +909,10 @@ if (initUrl) {
 function renderResult(ev) {
   const parts = []
   const rec = ev.assessment ? ev.assessment.recommendation : ev.verdict
-  const recUpper = rec.toUpperCase().replace('-', ' ')
+  const recLabel = humanVerdict(rec)
 
   parts.push('<div class="card">')
-  parts.push('<div class="verdict ' + esc(rec.toLowerCase()) + '">' + esc(recUpper) + '</div>')
+  parts.push('<div class="verdict ' + esc(rec.toLowerCase()) + '">' + esc(recLabel) + '</div>')
   parts.push('<p class="meta">' + esc(ev.assessment ? ev.assessment.rationale : '') + '</p>')
 
   parts.push('<h3>Assessment Summary</h3>')
@@ -1443,13 +921,13 @@ function renderResult(ev) {
     parts.push('<li><strong>Professional Fit:</strong> <span class="mono-num">' + ev.professionalFit.score.toFixed(1) + ' / 10</span> <span class="meta">(' + Math.round(ev.professionalFit.assessmentCoverage * 100) + '% coverage)</span></li>')
   }
   if (ev.personalFit) {
-    parts.push('<li><strong>Personal Fit:</strong> <span class="mono-num">' + (ev.personalFit.assessedCount > 0 ? ev.personalFit.score.toFixed(1) + ' / 10' : '—') + '</span> <span class="meta">(eligible: ' + (ev.personalFit.eligible ? 'Yes' : 'Violates constraint') + ')</span></li>')
+    parts.push('<li><strong>Personal Fit:</strong> <span class="mono-num">' + (ev.personalFit.assessedCount > 0 ? ev.personalFit.score.toFixed(1) + ' / 10' : '—') + '</span> <span class="meta">(' + (ev.personalFit.eligible ? 'Constraints met' : 'Constraint mismatch') + ')</span></li>')
   }
   parts.push('<li><strong>Recognition Coverage:</strong> <span class="mono-num">' + Math.round((ev.recognitionCoverage || 0) * 100) + '%</span></li>')
   parts.push('<li><strong>Confidence:</strong> <span class="mono-num">' + Math.round((ev.assessment ? ev.assessment.confidence : ev.confidence) * 100) + '%</span></li>')
   parts.push('</ul>')
 
-  parts.push('<h3>Recognized Requirements (' + esc(ev.knowledgeName) + ')</h3>')
+  parts.push('<h3>Recognized Requirements</h3>')
   if (ev.marketModel && ev.marketModel.requirements.length) {
     parts.push('<div class="pill-grid">')
     parts.push(ev.marketModel.requirements.map(r => '<span class="pill">' + esc(r.concept) + '</span>').join(''))
@@ -1459,28 +937,59 @@ function renderResult(ev) {
   }
 
   if (ev.demonstrated && ev.demonstrated.length) {
-    parts.push('<h3>Causal Evidence Chain</h3><ul>')
+    parts.push('<h3>Matched Evidence</h3><ul>')
     parts.push(ev.demonstrated.map(m =>
       '<li><strong>' + esc(m.capabilityName) + '</strong>' +
-      '<div class="trace">JD Raw: "' + esc(m.matchedPhrases.join('", "')) + '"<br>Evidence: ' + esc(m.evidence.join('; ') || 'Direct capability evidence') + '</div></li>'
+      '<div class="trace">Matched in posting: "' + esc(m.matchedPhrases.join('", "')) + '"<br>Your evidence: ' + esc(m.evidence.join('; ') || 'Direct capability evidence') + '</div></li>'
     ).join(''))
     parts.push('</ul>')
   }
 
   if (ev.gaps && ev.gaps.length) {
-    parts.push('<h3>Gaps</h3><ul>')
+    parts.push('<h3>Missing Evidence</h3><ul>')
     parts.push(ev.gaps.map(m => '<li><strong>' + esc(m.capabilityName) + '</strong> — recognized requirement without recorded evidence</li>').join(''))
     parts.push('</ul>')
   }
 
-  parts.push('<h3>Recognition Diagnostics</h3>')
-  parts.push('<p class="meta">' + esc(ev.notEvaluated) + ' section(s) outside current recognition dictionary (' + esc(ev.knowledgePatternsCount) + ' active patterns).</p>')
+  parts.push('<h3>Coverage Notes</h3>')
+  parts.push('<p class="meta">' + esc(ev.notEvaluated) + ' section(s) were not matched against your skill library.</p>')
 
-  if (ev.verdict === 'apply' || rec === 'strong-candidate') {
-    parts.push('<button type="button" onclick="prepare()">Prepare application</button>')
+  parts.push('<div id="eval-action-status" class="meta" role="status" aria-live="polite" style="margin-top:0.75rem;"></div>')
+  parts.push('<div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.75rem;">')
+  parts.push('<button type="button" style="width:auto;margin-top:0;" onclick="saveToInbox()">Save to Inbox</button>')
+  if (ev.verdict === 'apply' || rec === 'strong-candidate' || rec === 'consider') {
+    parts.push('<button type="button" style="width:auto;margin-top:0;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border-strong);" onclick="prepare()">Tailor Identity / CV</button>')
   }
   parts.push('</div>')
+  parts.push('</div>')
   return parts.join('')
+}
+async function saveToInbox() {
+  const statusEl = document.getElementById('eval-action-status')
+  const jd = document.getElementById('jd').value.trim()
+  const urlVal = document.getElementById('jobUrl').value.trim()
+  const raw = lastEv && lastEv.rawOpportunity ? lastEv.rawOpportunity : {}
+  const title = raw.title || (lastEv && lastEv.decisionContext && lastEv.decisionContext.targetRole) || 'Evaluated Opportunity'
+  const company = raw.company || ''
+  if (!jd) { if (statusEl) statusEl.textContent = 'Evaluate a posting first.'; return }
+  if (statusEl) statusEl.textContent = 'Saving to Attention Inbox...'
+  try {
+    const res = await fetch('/api/opportunities/ingest-item', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title,
+        company,
+        url: urlVal || raw.url || undefined,
+        description: jd,
+        source: 'evaluate',
+      }),
+    })
+    if (!res.ok) { if (statusEl) statusEl.textContent = 'Could not save: ' + await parseErrorText(res); return }
+    if (statusEl) statusEl.innerHTML = 'Saved to <a href="/" style="color:var(--c-accent-text);font-weight:600;">Attention Inbox</a>.'
+  } catch {
+    if (statusEl) statusEl.textContent = 'Network error while saving to Inbox.'
+  }
 }
 function prepare() {
   const dc = lastEv ? lastEv.decisionContext || {} : {}
@@ -1573,59 +1082,6 @@ export default {
           'Cache-Control': 'public, max-age=300',
         },
       })
-    }
-
-    if (isRead && url.pathname === '/') {
-      return htmlPageResponse(request, PAGE)
-    }
-
-    if (request.method === 'GET' && url.pathname === '/api/captures') {
-      const raw = await env.PROVENA_KV.get('inbox', 'json')
-      const inbox = (raw as { inbox: Capture[] } | null)?.inbox ?? []
-      return new Response(JSON.stringify({ inbox }), {
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-
-    if (request.method === 'POST' && url.pathname === '/api/event') {
-      try {
-        const body = (await request.json()) as { event?: string }
-        if (!body.event || !(EVENTS as readonly string[]).includes(body.event)) {
-          return new Response('Unknown event', { status: 400 })
-        }
-        await recordEvent(env, body.event as EventName)
-        return new Response('ok', { status: 200 })
-      } catch (e) {
-        return new Response(e instanceof Error ? e.message : 'Invalid request', { status: 400 })
-      }
-    }
-
-    if (request.method === 'POST' && url.pathname === '/api/capture') {
-      try {
-        const body = (await request.json()) as { content?: string }
-        if (!body.content || typeof body.content !== 'string') {
-          return new Response('Missing content', { status: 400 })
-        }
-
-        const capture: Capture = {
-          id: `capture-${Date.now()}`,
-          content: body.content.trim(),
-          createdAt: new Date().toISOString().split('T')[0]!,
-          status: 'pending',
-        }
-
-        const raw = await env.PROVENA_KV.get('inbox', 'json')
-        const existing = raw as { inbox: Capture[] } | null
-        const inbox = existing?.inbox ?? []
-        inbox.push(capture)
-        await env.PROVENA_KV.put('inbox', JSON.stringify({ inbox }))
-
-        return new Response(JSON.stringify({ id: capture.id }), {
-          headers: { 'Content-Type': 'application/json' },
-        })
-      } catch (e) {
-        return new Response(e instanceof Error ? e.message : 'Invalid request', { status: 400 })
-      }
     }
 
     if (isRead && url.pathname === '/cv') {
@@ -1745,12 +1201,7 @@ interface ObservationSourceItem {
   jobsObserved: string
 }
 
-const DEFAULT_OBSERVATION_SOURCES: ObservationSourceItem[] = [
-  { name: 'Stripe Careers', provider: 'Greenhouse', token: 'stripe', url: 'https://boards.greenhouse.io/stripe', status: 'Watching', jobsObserved: '3,482' },
-  { name: 'OpenAI Careers', provider: 'Ashby', token: 'openai', url: 'https://jobs.ashbyhq.com/openai', status: 'Watching', jobsObserved: '412' },
-  { name: 'Linear Careers', provider: 'Ashby', token: 'linear', url: 'https://jobs.ashbyhq.com/linear', status: 'Watching', jobsObserved: '32' },
-  { name: 'Wealthfront Careers', provider: 'Lever', token: 'wealthfront', url: 'https://jobs.lever.co/wealthfront', status: 'Watching', jobsObserved: '13' },
-]
+const DEFAULT_OBSERVATION_SOURCES: ObservationSourceItem[] = []
 
 const memoryCustomSources: ObservationSourceItem[] = []
 
@@ -2166,7 +1617,8 @@ ${APP_SHELL_CSS}
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 .btn-ghost-sm:hover { background: var(--c-surface-hover); color: var(--c-text); border-color: var(--c-border-strong); }
-.btn-ghost-sm.danger:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+.btn-ghost-sm.danger:hover { color: var(--c-danger); border-color: var(--c-danger-border); background: var(--c-danger-bg); }
+.btn-ghost-sm.confirming { color: var(--c-danger); border-color: var(--c-danger-border); background: var(--c-danger-bg); font-weight: 600; }
 .btn-ghost-sm:disabled { opacity: 0.5; cursor: default; }
 .btn-primary {
   font-family: var(--font-sans);
@@ -2182,21 +1634,6 @@ ${APP_SHELL_CSS}
   transition: background 140ms ease;
 }
 .btn-primary:hover { background: var(--c-accent-bg-hover); }
-.btn-sync {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  padding: 0.375rem 0.75rem;
-  min-height: 36px;
-  background: var(--c-surface);
-  color: var(--c-text);
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
-}
-.btn-sync:hover { background: var(--c-surface-hover); border-color: var(--c-text-faint); }
-.btn-sync:disabled { opacity: 0.55; cursor: default; }
 .auto-badge {
   display: inline-block;
   font-size: 0.75rem;
@@ -2206,6 +1643,11 @@ ${APP_SHELL_CSS}
   border: 1px solid var(--c-border);
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-pill);
+}
+.source-hint {
+  font-size: 0.8125rem;
+  color: var(--c-text-faint);
+  margin: -0.5rem 0 0.875rem;
 }
 @media (max-width: 640px) {
   .sources-table thead { display: none; }
@@ -2222,7 +1664,10 @@ ${APP_SHELL_CSS}
     margin-right: 0.5rem;
   }
   .source-url { max-width: 100%; }
-  .btn-sync { min-height: 44px; margin-top: 0.375rem; width: 100%; }
+  .btn-ghost-sm { min-height: 44px; padding: 0.5rem 0.75rem; }
+}
+@media (pointer: coarse) {
+  .btn-ghost-sm { min-height: 44px; padding: 0.5rem 0.75rem; }
 }
 </style>
 </head>
@@ -2234,15 +1679,13 @@ ${renderAppShell(
   '<p class="subtitle">Connect career pages once. Provena continuously watches your targeted companies in the background.</p>' +
   '</div>',
   '<div class="readable">' +
-  '<div class="pass-strip">' +
-  '<div class="pass-seg"><div class="pass-label">Connected Feeds</div><div class="pass-val" id="src-count">–</div><div class="pass-sub">Monitored boards</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Observation State</div><div class="pass-val accent-apply">Watching</div><div class="pass-sub">Deduplicated catalog</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Observed Roles</div><div class="pass-val" id="src-total-jobs">–</div><div class="pass-sub">Total listings (active evaluated in Inbox)</div></div>' +
-  '</div>' +
+  '<div id="sources-error" class="inline-alert" role="alert" style="display:none;"></div>' +
+  '<p id="sources-summary" style="font-size:0.8125rem;color:var(--c-text-muted);margin-bottom:0.875rem;"></p>' +
   '<form class="sync-bar" onsubmit="event.preventDefault(); addAndSyncSource();">' +
-  '<input id="newBoardToken" type="text" aria-label="Career page URL or board token (Greenhouse, Ashby, Lever, Workable, Recruitee, or RSS/Atom)" placeholder="Career page or RSS URL (Greenhouse, Ashby, Lever, Workable, Recruitee, RSS/Atom)">' +
+  '<input id="newBoardToken" type="text" aria-label="Career page URL or board token" placeholder="Paste a careers page URL or RSS feed">' +
   '<button id="connect-source-btn" type="submit" class="btn-primary" style="width:auto;margin:0;">+ Connect Source</button>' +
   '</form>' +
+  '<p class="source-hint">Supports Greenhouse, Ashby, Lever, Workable, Recruitee, and RSS/Atom — e.g. <code>https://boards.greenhouse.io/stripe</code></p>' +
   '<div id="sources-status" class="sources-status" role="status" aria-live="polite"></div>' +
   '<div class="sources-ledger" id="sources-list">' +
   '<p style="padding:1.5rem;color:var(--c-text-muted);font-size:0.875rem;">Loading observed market sources...</p>' +
@@ -2255,40 +1698,103 @@ function esc(s) {
     return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   })
 }
+function humanVerdict(v) {
+  const k = String(v || '').toLowerCase()
+  if (k === 'strong-candidate' || k === 'apply') return 'Apply'
+  if (k === 'consider') return 'Consider'
+  if (k === 'abstain') return 'Abstain'
+  if (k === 'skip') return 'Skip'
+  return 'Unresolved'
+}
 function parseJobCount(raw) {
   return parseInt(String(raw == null ? '0' : raw).replace(/,/g, ''), 10) || 0
 }
+let currentSources = []
+let pendingRemoveToken = null
+function showSourcesError(msg) {
+  const el = document.getElementById('sources-error')
+  if (!el) return
+  if (!msg) { el.style.display = 'none'; el.textContent = ''; return }
+  el.textContent = msg
+  el.style.display = 'block'
+}
+async function parseSourcesError(res) {
+  const txt = await res.text()
+  try {
+    const parsed = JSON.parse(txt)
+    if (parsed && typeof parsed.error === 'string') return parsed.error
+  } catch {}
+  return txt || ('HTTP ' + res.status)
+}
 function renderSourcesList(sources) {
+  currentSources = sources || []
   const container = document.getElementById('sources-list')
-  const countEl = document.getElementById('src-count')
-  if (countEl) countEl.textContent = String(sources.length)
-  const totalEl = document.getElementById('src-total-jobs')
-  if (totalEl) {
-    const total = sources.reduce((acc, s) => acc + parseJobCount(s.jobsObserved), 0)
-    totalEl.textContent = total.toLocaleString()
+  const sumEl = document.getElementById('sources-summary')
+  const watchingCount = currentSources.filter(s => String(s.status || 'Watching').toLowerCase() !== 'paused').length
+  const pausedCount = currentSources.length - watchingCount
+  const totalObserved = currentSources.reduce((acc, s) => acc + parseJobCount(s.jobsObserved), 0)
+  if (sumEl) {
+    if (!currentSources.length) {
+      sumEl.textContent = 'No observation sources connected yet.'
+    } else if (decision === 'new' && currentTab === 'decided') {
+      tabCounts['decided'] = Math.max(0, (tabCounts['decided'] || 0) - 1)
+      syncCountUI()
+      removeRowWithFocus(id)
+      showToast('Restored to Inbox' + (item ? ': ' + item.title : ''))
+    } else {
+      const parts = [watchingCount + ' watching']
+      if (pausedCount > 0) parts.push(pausedCount + ' paused')
+      if (totalObserved > 0) parts.push(totalObserved.toLocaleString() + ' observed')
+      parts.push('updated automatically in the background')
+      sumEl.textContent = parts.join(' · ')
+    }
+  }
+  if (!currentSources.length) {
+    container.innerHTML =
+      '<div style="padding:2.5rem 1.5rem;text-align:center;color:var(--c-text-muted);font-size:0.9rem;">' +
+      '<strong style="display:block;color:var(--c-text);margin-bottom:0.25rem;">No observation sources connected yet.</strong>' +
+      '<span>Paste a Greenhouse, Ashby, Lever, Workable, Recruitee, or RSS/Atom careers URL above to start watching quietly in the background.</span>' +
+      '</div>'
+    return
   }
   container.innerHTML =
     '<table class="sources-table"><thead><tr>' +
     '<th>Source</th><th>Provider</th><th>Status</th><th>Observed</th><th style="text-align:right;">Action</th>' +
     '</tr></thead><tbody>' +
-    sources.map(s => {
-      const prov = String(s.provider || 'greenhouse').toLowerCase()
+    currentSources.map(s => {
       const num = parseJobCount(s.jobsObserved)
       const isPaused = String(s.status || 'Watching').toLowerCase() === 'paused'
       const nextStatus = isPaused ? 'Watching' : 'Paused'
+      const isConfirm = pendingRemoveToken === s.token
       return '<tr>' +
         '<td><span class="source-name">' + esc(s.name) + '</span><div class="source-url"><a href="' + esc(s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(s.url || s.token) + '</a></div></td>' +
         '<td data-label="Provider"><span class="source-provider">' + esc(s.provider) + '</span></td>' +
         '<td data-label="Status"><span class="status-pill' + (isPaused ? ' paused' : '') + '"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
         '<td data-label="Observed" class="source-num">' + num.toLocaleString() + '</td>' +
         '<td style="text-align:right;"><div class="row-actions">' +
-          '<button type="button" class="btn-sync" data-token="' + esc(s.token) + '" data-provider="' + esc(prov) + '" data-url="' + esc(s.url || '') + '" onclick="syncSource(this.dataset.token, this.dataset.provider, this.dataset.url, this)">Sync</button>' +
+          '<span class="auto-badge">' + (isPaused ? 'Sync paused' : 'Auto-synced') + '</span>' +
           '<button type="button" class="btn-ghost-sm" data-token="' + esc(s.token) + '" data-status="' + nextStatus + '" onclick="toggleSourceStatus(this.dataset.token, this.dataset.status, this)">' + (isPaused ? 'Resume' : 'Pause') + '</button>' +
-          '<button type="button" class="btn-ghost-sm danger" data-token="' + esc(s.token) + '" onclick="removeSource(this.dataset.token, this)">Remove</button>' +
+          (isConfirm
+            ? '<button type="button" class="btn-ghost-sm confirming" data-confirm-token="' + esc(s.token) + '" data-token="' + esc(s.token) + '" onclick="removeSource(this.dataset.token, this)">Confirm?</button><button type="button" class="btn-ghost-sm" data-cancel-token="' + esc(s.token) + '" onclick="cancelRemoveSource(this.dataset.cancelToken)">Cancel</button>'
+            : '<button type="button" class="btn-ghost-sm danger" data-remove-token="' + esc(s.token) + '" data-token="' + esc(s.token) + '" onclick="requestRemoveSource(this.dataset.token)">Remove</button>') +
         '</div></td>' +
         '</tr>'
     }).join('') +
     '</tbody></table>'
+}
+function requestRemoveSource(token) {
+  pendingRemoveToken = token
+  renderSourcesList(currentSources)
+  const btn = document.querySelector('[data-confirm-token="' + CSS.escape(token) + '"]')
+  if (btn) btn.focus()
+}
+function cancelRemoveSource(token) {
+  pendingRemoveToken = null
+  renderSourcesList(currentSources)
+  if (token) {
+    const btn = document.querySelector('[data-remove-token="' + CSS.escape(token) + '"]')
+    if (btn) btn.focus()
+  }
 }
 
 async function loadSources(forceFresh) {
@@ -2304,37 +1810,13 @@ async function loadSources(forceFresh) {
     const data = await res.json()
     renderSourcesList(data.sources || [])
   } catch (e) {
-    container.innerHTML = '<p style="padding:1.5rem;color:var(--c-text-muted);">Failed to load sources.</p>'
-  }
-}
-
-async function syncSource(token, provider, sourceUrl, btn) {
-  const statusEl = document.getElementById('sources-status')
-  if (btn) btn.disabled = true
-  statusEl.textContent = 'Syncing ' + (provider || 'greenhouse') + ' board "' + token + '"...'
-  try {
-    const payload = provider === 'rss' && sourceUrl
-      ? { url: sourceUrl, provider: 'rss' }
-      : { boardToken: token, ...(provider ? { provider } : {}) }
-    const res = await fetch('/api/opportunities/ingest', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-    if (res.ok) {
-      const data = await res.json()
-      statusEl.textContent = 'Sync complete for ' + (data.provider || provider || 'board') + ':' + (data.boardToken || token) + ' — ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
-      loadSources(true)
-    } else {
-      statusEl.textContent = 'Sync failed: ' + (await res.text())
-    }
-  } finally {
-    if (btn) btn.disabled = false
+    container.innerHTML = '<p style="padding:1.5rem;color:var(--c-text-muted);">Failed to load sources. Refresh to retry.</p>'
   }
 }
 
 async function toggleSourceStatus(token, nextStatus, btn) {
   const statusEl = document.getElementById('sources-status')
+  showSourcesError('')
   if (btn) btn.disabled = true
   try {
     const res = await fetch('/api/sources', {
@@ -2345,9 +1827,16 @@ async function toggleSourceStatus(token, nextStatus, btn) {
     if (res.ok) {
       statusEl.textContent = 'Source "' + token + '" is now ' + nextStatus + '.'
       loadSources(true)
+    } else if (decision === 'new' && currentTab === 'decided') {
+      tabCounts['decided'] = Math.max(0, (tabCounts['decided'] || 0) - 1)
+      syncCountUI()
+      removeRowWithFocus(id)
+      showToast('Restored to Inbox' + (item ? ': ' + item.title : ''))
     } else {
-      statusEl.textContent = 'Update failed: ' + (await res.text())
+      showSourcesError('Update failed: ' + (await parseSourcesError(res)))
     }
+  } catch {
+    showSourcesError('Network error while updating source. Check your connection and retry.')
   } finally {
     if (btn) btn.disabled = false
   }
@@ -2355,15 +1844,24 @@ async function toggleSourceStatus(token, nextStatus, btn) {
 
 async function removeSource(token, btn) {
   const statusEl = document.getElementById('sources-status')
+  showSourcesError('')
+  pendingRemoveToken = null
   if (btn) btn.disabled = true
   try {
     const res = await fetch('/api/sources?token=' + encodeURIComponent(token), { method: 'DELETE' })
     if (res.ok) {
       statusEl.textContent = 'Removed source "' + token + '".'
       loadSources(true)
+    } else if (decision === 'new' && currentTab === 'decided') {
+      tabCounts['decided'] = Math.max(0, (tabCounts['decided'] || 0) - 1)
+      syncCountUI()
+      removeRowWithFocus(id)
+      showToast('Restored to Inbox' + (item ? ': ' + item.title : ''))
     } else {
-      statusEl.textContent = 'Remove failed: ' + (await res.text())
+      showSourcesError('Remove failed: ' + (await parseSourcesError(res)))
     }
+  } catch {
+    showSourcesError('Network error while removing source. Check your connection and retry.')
   } finally {
     if (btn) btn.disabled = false
   }
@@ -2373,10 +1871,15 @@ async function addAndSyncSource() {
   const input = document.getElementById('newBoardToken')
   const btn = document.getElementById('connect-source-btn')
   const statusEl = document.getElementById('sources-status')
+  showSourcesError('')
   const rawInput = input.value.trim()
-  if (!rawInput) return
+  if (!rawInput) {
+    showSourcesError('Enter a careers page URL or board token first.')
+    input.focus()
+    return
+  }
   if (btn) btn.disabled = true
-  statusEl.textContent = 'Detecting provider and syncing "' + rawInput + '"...'
+  statusEl.textContent = 'Connecting "' + rawInput + '"...'
   try {
     const res = await fetch('/api/opportunities/ingest', {
       method: 'POST',
@@ -2388,9 +1891,18 @@ async function addAndSyncSource() {
       statusEl.textContent = 'Connected ' + (data.provider || 'board') + ':' + data.boardToken + ' — ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
       input.value = ''
       loadSources(true)
+    } else if (decision === 'new' && currentTab === 'decided') {
+      tabCounts['decided'] = Math.max(0, (tabCounts['decided'] || 0) - 1)
+      syncCountUI()
+      removeRowWithFocus(id)
+      showToast('Restored to Inbox' + (item ? ': ' + item.title : ''))
     } else {
-      statusEl.textContent = 'Connect failed: ' + (await res.text())
+      statusEl.textContent = ''
+      showSourcesError('Connect failed: ' + (await parseSourcesError(res)))
     }
+  } catch {
+    statusEl.textContent = ''
+    showSourcesError('Network error while connecting source. Check the URL and retry.')
   } finally {
     if (btn) btn.disabled = false
   }
@@ -2408,7 +1920,7 @@ const OPPORTUNITIES_PAGE = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
-<title>Provena — Opportunity Inbox</title>
+<title>Provena — Attention Inbox</title>
 <style>
 ${APP_SHELL_CSS}
 .inbox-header-row {
@@ -2429,7 +1941,7 @@ ${APP_SHELL_CSS}
   align-items: center;
   justify-content: center;
   padding: 0.5rem 0.9375rem;
-  min-height: 38px;
+  min-height: 40px;
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
   font-weight: 600;
@@ -2543,6 +2055,9 @@ ${APP_SHELL_CSS}
 }
 .opp-table tbody tr:hover td { background: var(--c-surface-subtle); }
 .opp-table tbody tr.opp-row-new td { background: var(--c-accent-soft); }
+.opp-table tbody tr.opp-row-receded { opacity: 0.62; transition: opacity 140ms ease; }
+.opp-table tbody tr.opp-row-receded:hover,
+.opp-table tbody tr.opp-row-receded:focus-within { opacity: 1; }
 .opp-table tbody tr.opp-row-receded td { background: var(--c-surface-subtle); color: var(--c-text-muted); }
 .opp-table tbody tr.opp-row-receded .opp-title { color: var(--c-text-muted); }
 .opp-title { font-weight: 600; color: var(--c-text); font-size: 0.9375rem; }
@@ -2581,6 +2096,7 @@ ${APP_SHELL_CSS}
 .badge.strong-candidate { background: var(--c-apply-bg); color: var(--c-apply); border: 1px solid var(--c-apply-border); }
 .badge.consider { background: var(--c-consider-bg); color: var(--c-consider); border: 1px solid var(--c-consider-border); }
 .badge.abstain { background: var(--c-abstain-bg); color: var(--c-abstain); border: 1px solid var(--c-abstain-border); }
+.badge.unresolved { background: var(--c-abstain-bg); color: var(--c-abstain); border: 1px solid var(--c-abstain-border); }
 .badge.skip { background: var(--c-danger-bg); color: var(--c-danger); border: 1px solid var(--c-danger-border); }
 .badge.interested { background: var(--c-apply-bg); color: var(--c-apply); border: 1px solid var(--c-apply-border); }
 .badge.applied { background: var(--c-accent-bg); color: var(--c-white); border: 1px solid var(--c-accent-bg); }
@@ -2601,10 +2117,32 @@ ${APP_SHELL_CSS}
   transition: background 140ms ease, border-color 140ms ease;
 }
 .btn-group button:hover { background: var(--c-surface-hover); border-color: var(--c-text-faint); }
-.btn-group button.active {
+.btn-group button.active,
+.btn-group button.btn-primary-sm {
   background: var(--c-accent-bg);
   color: var(--c-white);
   border-color: var(--c-accent-bg);
+  font-weight: 600;
+}
+.btn-group button.btn-primary-sm:hover { background: var(--c-accent-bg-hover); border-color: var(--c-accent-bg-hover); }
+.btn-group button.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--c-text-muted);
+}
+.btn-group button.btn-quiet:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+.mobile-scores {
+  display: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-muted);
 }
 .opp-table.is-empty thead { display: none; }
 .opp-table tbody tr.opp-row-selected td { background: var(--c-accent-soft); }
@@ -2762,6 +2300,7 @@ ${APP_SHELL_CSS}
   .opp-table th:nth-child(5), .opp-table td:nth-child(5) {
     display: none;
   }
+  .mobile-scores { display: flex; }
 }
 @container page (max-width: 40rem) {
   .opp-table th:nth-child(3), .opp-table td:nth-child(3),
@@ -2769,6 +2308,7 @@ ${APP_SHELL_CSS}
   .opp-table th:nth-child(5), .opp-table td:nth-child(5) {
     display: none;
   }
+  .mobile-scores { display: flex; }
 }
 </style>
 </head>
@@ -2786,12 +2326,6 @@ ${renderAppShell(
   '</div>',
   '<div class="readable">' +
   '<div id="inbox-error" class="inline-alert" role="alert" style="display:none;"></div>' +
-  '<div class="pass-strip">' +
-  '<div class="pass-seg"><div class="pass-label">Observation Sources</div><div class="pass-val" id="inbox-sources-count">–</div><div class="pass-sub">Active monitored boards</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Opportunities Evaluated</div><div class="pass-val" id="inbox-total-eval">0</div><div class="pass-sub">Deterministic Protocol v1</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Require Attention</div><div class="pass-val" id="inbox-attention-count">0</div><div class="pass-sub">New items stay lit until decided</div></div>' +
-  '<div class="pass-seg pass-dark"><div class="pass-label">Attention Preserved</div><div class="pass-val accent-apply" id="inbox-preserved-pct">100%</div><div class="pass-sub" id="inbox-preserved-sub">Filtered quietly in background</div></div>' +
-  '</div>' +
   '<div class="inbox-card">' +
   '<div class="inbox-card-header">' +
   '<div class="tabs" role="tablist" aria-label="Attention Inbox tabs">' +
@@ -2801,24 +2335,18 @@ ${renderAppShell(
   '<button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-decided" onclick="switchTab(\'decided\')">Decided <span class="count-pill" id="cnt-decided">0</span></button>' +
   '</div>' +
   '<div class="inbox-filters" id="inbox-filters" style="display:none;">' +
-  '<input id="inbox-search" type="search" aria-label="Filter opportunities by title or company" placeholder="Filter by title or company..." oninput="applyFilters()">' +
-  '<select id="inbox-verdict-filter" aria-label="Filter by verdict" onchange="applyFilters()">' +
-  '<option value="">All verdicts</option>' +
-  '<option value="strong-candidate">Apply</option>' +
-  '<option value="consider">Consider</option>' +
-  '<option value="abstain">Abstain</option>' +
-  '<option value="skip">Skip</option>' +
-  '</select>' +
+  '<input id="inbox-search" type="search" aria-label="Filter loaded opportunities by title or company" placeholder="Filter loaded rows by title or company..." oninput="applyFilters()">' +
   '</div>' +
   '</div>' +
-  '<div id="inbox" role="tabpanel" aria-live="polite">Loading opportunities...</div>' +
+  '<div id="inbox-sr-status" class="sr-only" role="status" aria-live="polite"></div>' +
+  '<div id="inbox" role="tabpanel"><div class="quiet-receipt">Loading opportunities…</div></div>' +
   '<div id="load-more-wrap" class="load-more-wrap" style="display:none;"><button type="button" class="load-more-btn" id="load-more-btn" onclick="loadTab(false)">Load 30 more</button></div>' +
   '</div>' +
-  '<div class="kbd-hint" id="kbd-hint" aria-hidden="true" style="display:none;"><span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>e</kbd> evidence</span><span><kbd>s</kbd> save</span><span><kbd>a</kbd> apply</span><span><kbd>d</kbd> dismiss</span><span><kbd>o</kbd> source</span></div>' +
-  '<details class="glossary-details"><summary>How Protocol v1 evaluates opportunities</summary>' +
+  '<div class="kbd-hint" id="kbd-hint" aria-label="Keyboard shortcuts" style="display:none;"><span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>e</kbd> evidence</span><span><kbd>a</kbd> apply</span><span><kbd>d</kbd> dismiss</span><span><kbd>o</kbd> source</span><span><kbd>Esc</kbd> close</span></div>' +
+  '<details class="glossary-details"><summary>How evaluations work</summary>' +
   '<div class="glossary-grid">' +
-  '<div><strong>Prof Fit &amp; Personal Fit</strong>Deterministic 0–10 fit scores derived from your canonical YAML capabilities and preference constraints (zero LLM state).</div>' +
-  '<div><strong>Recognition Coverage</strong>Percentage of job requirements recognized by Provena\'s promoted operational knowledge dictionary.</div>' +
+  '<div><strong>Prof Fit &amp; Personal Fit</strong>Rule-based 0–10 fit scores derived from your YAML career profile and personal constraints (no AI guesswork).</div>' +
+  '<div><strong>Evidence Confidence</strong>How strongly recognized job requirements support the verdict against your recorded capabilities.</div>' +
   '<div><strong>Needs Attention vs Unresolved</strong>Roles matching your thresholds surface in Needs Attention; low-coverage or skipped roles stay quietly in Unresolved.</div>' +
   '</div></details>' +
   '<div id="sentinel" class="sentinel"></div>' +
@@ -2831,11 +2359,40 @@ function esc(s) {
     return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   })
 }
+function humanVerdict(v) {
+  const k = String(v || '').toLowerCase()
+  if (k === 'strong-candidate' || k === 'apply') return 'Apply'
+  if (k === 'consider') return 'Consider'
+  if (k === 'abstain') return 'Abstain'
+  if (k === 'skip') return 'Skip'
+  return 'Unresolved'
+}
+function humanLabel(s) {
+  return String(s || '').replace(/[-_]/g, ' ').replace(/\b\w/g, function(m) { return m.toUpperCase() })
+}
+function formatRelativeTime(iso) {
+  if (!iso) return ''
+  const ms = Date.now() - new Date(iso).getTime()
+  if (!Number.isFinite(ms) || ms < 0) return 'just now'
+  const mins = Math.floor(ms / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return mins + 'm ago'
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return hrs + 'h ago'
+  const days = Math.floor(hrs / 24)
+  return days + 'd ago'
+}
+function announceStatus(msg) {
+  const el = document.getElementById('inbox-sr-status')
+  if (el) el.textContent = msg
+}
 let currentTab = 'needs-attention'
 let currentBookmark = null
 let isLoading = false
 let hasMore = false
 let totalEvaluated = 0
+let activeSourceCount = null
+let lastObservedAt = null
 let tabCounts = { 'needs-attention': 0, 'worth-considering': 0, 'unresolved': 0, 'decided': 0 }
 let selectedIdx = -1
 let toastTimer = null
@@ -2850,11 +2407,12 @@ function showError(msg) {
   el.style.display = 'block'
 }
 
-function showToast(msg, undoFn) {
+function showToast(msg, undoFn, linkObj) {
   const el = document.getElementById('inbox-toast')
   if (!el) return
   clearTimeout(toastTimer)
-  el.innerHTML = '<span>' + esc(msg) + '</span>' + (undoFn ? '<button type="button" id="toast-undo-btn">Undo</button>' : '')
+  const linkHtml = linkObj ? '<a href="' + esc(linkObj.href) + '" style="color:var(--c-surface);text-decoration:underline;font-weight:600;white-space:nowrap;">' + esc(linkObj.label) + '</a>' : ''
+  el.innerHTML = '<span>' + esc(msg) + '</span>' + linkHtml + (undoFn ? '<button type="button" id="toast-undo-btn">Undo</button>' : '')
   el.style.display = 'flex'
   if (undoFn) {
     const btn = document.getElementById('toast-undo-btn')
@@ -2872,21 +2430,7 @@ function syncCountUI() {
       el.classList.toggle('has-items', k === 'needs-attention' && val > 0)
     }
   }
-  const attVal = Math.max(0, Number(tabCounts['needs-attention']) || 0)
-  const attEl = document.getElementById('inbox-attention-count')
-  if (attEl) {
-    attEl.textContent = attVal
-    attEl.classList.toggle('accent-alert', attVal > 0)
-  }
   totalEvaluated = (tabCounts['needs-attention'] || 0) + (tabCounts['worth-considering'] || 0) + (tabCounts['unresolved'] || 0) + (tabCounts['decided'] || 0)
-  const totalEl = document.getElementById('inbox-total-eval')
-  if (totalEl) totalEl.textContent = totalEvaluated.toLocaleString()
-  const filtered = Math.max(0, totalEvaluated - attVal)
-  const pct = totalEvaluated > 0 ? Math.round((filtered / totalEvaluated) * 100) : 100
-  const pctEl = document.getElementById('inbox-preserved-pct')
-  if (pctEl) pctEl.textContent = pct + '%'
-  const subEl = document.getElementById('inbox-preserved-sub')
-  if (subEl) subEl.textContent = totalEvaluated > 0 ? filtered.toLocaleString() + ' filtered quietly' : 'Filtered quietly in background'
 }
 
 function updateRowChrome() {
@@ -2897,29 +2441,34 @@ function updateRowChrome() {
   if (filters) filters.style.display = (count > 0 || (tabCounts[currentTab] || 0) > 0) ? 'flex' : 'none'
 }
 
+function clearInboxSearch() {
+  const searchEl = document.getElementById('inbox-search')
+  if (searchEl) { searchEl.value = ''; searchEl.focus() }
+  applyFilters()
+}
+
 function applyFilters() {
   const q = (document.getElementById('inbox-search')?.value || '').trim().toLowerCase()
-  const v = document.getElementById('inbox-verdict-filter')?.value || ''
-  document.querySelectorAll('#opp-rows tr[data-opp-id]').forEach(function(tr) {
+  const rows = Array.from(document.querySelectorAll('#opp-rows tr[data-opp-id]'))
+  let visibleCount = 0
+  rows.forEach(function(tr) {
     const id = tr.dataset.oppId
     const item = itemMap.get(id)
-    const matchText = !q || ((item?.title || '') + ' ' + (item?.companyName || '')).toLowerCase().includes(q)
-    const matchVerdict = !v || (item?.verdict || '') === v
-    const show = matchText && matchVerdict
+    const show = !q || ((item?.title || '') + ' ' + (item?.companyName || '')).toLowerCase().includes(q)
     tr.style.display = show ? '' : 'none'
+    if (show) visibleCount++
     const ev = document.getElementById('ev-' + id)
     if (ev && !show) ev.remove()
   })
-}
-
-async function loadSourcesSummary() {
-  try {
-    const res = await fetch('/api/sources')
-    if (!res.ok) return
-    const data = await res.json()
-    const el = document.getElementById('inbox-sources-count')
-    if (el && Array.isArray(data.sources)) el.textContent = String(data.sources.length)
-  } catch {}
+  const tbody = document.getElementById('opp-rows')
+  const existingEmpty = document.getElementById('filter-empty-row')
+  if (existingEmpty) existingEmpty.remove()
+  if (tbody && rows.length > 0 && visibleCount === 0 && q) {
+    const tr = document.createElement('tr')
+    tr.id = 'filter-empty-row'
+    tr.innerHTML = '<td colspan="6" style="text-align:center;padding:1.5rem;color:var(--c-text-muted);">No loaded rows match "' + esc(q) + '". <button type="button" class="load-more-btn" style="margin-left:0.5rem;min-height:32px;padding:0.25rem 0.625rem;" onclick="clearInboxSearch()">Clear filter</button></td>'
+    tbody.appendChild(tr)
+  }
 }
 
 function switchTab(tab) {
@@ -2930,8 +2479,6 @@ function switchTab(tab) {
   showError('')
   const searchEl = document.getElementById('inbox-search')
   if (searchEl) searchEl.value = ''
-  const vfEl = document.getElementById('inbox-verdict-filter')
-  if (vfEl) vfEl.value = ''
   document.querySelectorAll('.tab-btn').forEach(function(el) {
     el.classList.remove('active')
     el.setAttribute('aria-selected', 'false')
@@ -2972,41 +2519,74 @@ async function fetchLiveTrace(id) {
 }
 
 function toggleEvidence(id) {
-  const existing = document.getElementById('ev-' + id)
-  if (existing) { existing.remove(); return }
-  const item = itemMap.get(id)
   const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
+  const whyBtn = row ? row.querySelector('button[data-why-btn]') : null
+  const existing = document.getElementById('ev-' + id)
+  if (existing) {
+    existing.remove()
+    if (whyBtn) whyBtn.setAttribute('aria-expanded', 'false')
+    return
+  }
+  const item = itemMap.get(id)
   if (!item || !row) return
+  if (whyBtn) whyBtn.setAttribute('aria-expanded', 'true')
   const evTr = document.createElement('tr')
   evTr.id = 'ev-' + id
   evTr.className = 'evidence-row'
   const evalHref = item.url ? '/evaluate?url=' + encodeURIComponent(item.url) : '/evaluate'
+  const hasPersisted = (item.matchedCapabilities && item.matchedCapabilities.length) || (item.gaps && item.gaps.length) || item.rationale
+  let persistedHtml = ''
+  if (hasPersisted) {
+    const rHtml = item.rationale ? '<p style="margin-bottom:0.375rem;">' + esc(item.rationale) + '</p>' : ''
+    const mHtml = (item.matchedCapabilities || []).slice(0, 4).map(m => '<li><strong>' + esc(m) + '</strong> (matched)</li>').join('')
+    const gHtml = (item.gaps || []).slice(0, 3).map(g => '<li><strong>Gap: ' + esc(g) + '</strong></li>').join('')
+    persistedHtml = rHtml + (mHtml || gHtml ? '<ul>' + mHtml + gHtml + '</ul>' : '')
+  }
   evTr.innerHTML =
     '<td colspan="6">' +
     '<div class="evidence-grid">' +
-    '<div><div class="evidence-cell-lbl">Protocol v1 Verdict</div><div class="evidence-cell-val">' + esc(item.verdict) + '</div></div>' +
+    '<div><div class="evidence-cell-lbl">Verdict</div><div class="evidence-cell-val">' + esc(humanVerdict(item.verdict)) + '</div></div>' +
     '<div><div class="evidence-cell-lbl">Professional Fit</div><div class="evidence-cell-val">' + esc(item.profFit) + '</div></div>' +
     '<div><div class="evidence-cell-lbl">Personal Fit</div><div class="evidence-cell-val">' + esc(item.personalFit) + '</div></div>' +
-    '<div><div class="evidence-cell-lbl">Recognition Coverage</div><div class="evidence-cell-val">' + esc(item.evidenceCoverage) + '</div></div>' +
-    '<div><div class="evidence-cell-lbl">Decision Stage</div><div class="evidence-cell-val">' + esc(item.stage || item.userDecision) + '</div></div>' +
+    '<div><div class="evidence-cell-lbl">Evidence Confidence</div><div class="evidence-cell-val">' + esc(item.evidenceCoverage) + '</div></div>' +
+    '<div><div class="evidence-cell-lbl">Decision Stage</div><div class="evidence-cell-val">' + esc(humanLabel(item.stage || item.userDecision)) + '</div></div>' +
     '</div>' +
-    (item.url ? '<div class="inline-trace-box" id="trace-' + esc(id) + '"><button type="button" class="load-more-btn" style="min-height:32px;padding:0.25rem 0.625rem;font-size:0.8125rem;" onclick="fetchLiveTrace(\\'' + esc(id) + '\\')">Load causal evidence chain</button></div>' : '') +
+    '<div class="inline-trace-box" id="trace-' + esc(id) + '">' +
+    (persistedHtml || (item.url ? 'Loading causal evidence chain...' : 'Open Evaluator to inspect full trace.')) +
+    '</div>' +
     '<div class="evidence-foot" style="margin-top:0.625rem;">' +
     (item.url ? '<a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Open original posting →</a>' : '') +
     '<a href="' + esc(evalHref) + '">Open full trace in Evaluator →</a>' +
     '</div></td>'
   row.insertAdjacentElement('afterend', evTr)
+  if (!hasPersisted && item.url) {
+    fetchLiveTrace(id)
+  }
 }
 
 function renderEmptyReceipt(rows) {
   const table = rows.closest('table')
   if (table) table.classList.add('is-empty')
+  if (totalEvaluated === 0 && activeSourceCount === 0) {
+    rows.innerHTML =
+      '<tr><td colspan="6"><div class="quiet-receipt">' +
+      '<strong>No observation sources connected yet.</strong>' +
+      '<span>Connect a company careers page or RSS feed to start evaluating opportunities quietly in the background.</span>' +
+      '<div style="margin-top:0.5rem;"><a class="header-btn" href="/sources">Connect a source →</a></div>' +
+      '</div></td></tr>'
+    updateRowChrome()
+    return
+  }
   const msg = currentTab === 'needs-attention'
     ? 'Nothing requires your attention right now.'
     : 'No opportunities in this tab.'
+  const rel = formatRelativeTime(lastObservedAt)
+  const heartbeat = activeSourceCount > 0
+    ? (rel ? 'Last checked ' + rel + ' across ' : 'Watching ') + activeSourceCount + ' source' + (activeSourceCount === 1 ? '' : 's')
+    : ''
   const sub = totalEvaluated > 0
-    ? totalEvaluated.toLocaleString() + ' postings observed and evaluated deterministically in the background.'
-    : 'Provena is continuously watching your observation sources in the background.'
+    ? totalEvaluated.toLocaleString() + ' postings observed and evaluated in the background.' + (heartbeat ? ' ' + heartbeat + '.' : '')
+    : (heartbeat ? heartbeat + '.' : 'Provena is watching your connected sources in the background.')
   rows.innerHTML =
     '<tr><td colspan="6"><div class="quiet-receipt">' +
     '<strong>' + esc(msg) + '</strong>' +
@@ -3039,6 +2619,8 @@ async function loadTab(reset = false) {
     if (!res.ok) { showError('Could not load opportunities (HTTP ' + res.status + ').'); if (sentinel) sentinel.textContent = ''; isLoading = false; return }
     const data = await res.json()
 
+    if (typeof data.activeSourceCount === 'number') activeSourceCount = data.activeSourceCount
+    if (data.lastObservedAt) lastObservedAt = data.lastObservedAt
     if (data.counts) {
       tabCounts = Object.assign({}, tabCounts, data.counts)
       syncCountUI()
@@ -3068,28 +2650,41 @@ async function loadTab(reset = false) {
       const tr = document.createElement('tr')
       tr.dataset.oppId = item.id
       const isNew = item.userDecision === 'new' && currentTab === 'needs-attention'
-      const isReceded = item.userDecision === 'dismissed' || currentTab === 'decided'
+      const isReceded = item.userDecision === 'dismissed'
       if (isNew) tr.className = 'opp-row-new'
       else if (isReceded) tr.className = 'opp-row-receded'
       const safeId = esc(item.id)
       const safeVerdict = esc(item.verdict)
       const safeStage = esc(item.stage)
+      const primaryActionHtml = item.stage === 'evaluated' || item.stage === 'considered'
+        ? '<button type="button" class="btn-primary-sm" title="Decide to apply" onclick="decideToApply(\\'' + safeId + '\\')">Decide to apply</button>'
+        : item.stage === 'decided'
+          ? '<button type="button" class="btn-primary-sm" title="Mark applied" onclick="markApplied(\\'' + esc(item.applicationId) + '\\', \\'' + safeId + '\\')">Mark applied</button>'
+          : '<span class="badge ' + safeStage + '">' + esc(humanLabel(item.stage)) + '</span>'
+      const tailActionHtml = currentTab === 'decided'
+        ? '<button type="button" class="btn-quiet" title="Restore to Inbox" onclick="setDecision(\\'' + safeId + '\\', \\'new\\')">Restore</button>'
+        : '<button type="button" class="btn-quiet' + (item.userDecision === 'dismissed' ? ' active' : '') + '" title="Dismiss" onclick="setDecision(\\'' + safeId + '\\', \\'dismissed\\')">Dismiss</button>'
       tr.innerHTML =
-        '<td><span class="opp-title">' + esc(item.title) + '</span>' + (isNew ? '<span class="new-tag">NEW</span>' : '') + (item.companyName ? ' <span class="opp-meta">at ' + esc(item.companyName) + '</span>' : '') + '<br><a class="opp-link" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">View Source</a></td>' +
-        '<td><span class="badge ' + safeVerdict + '">' + safeVerdict + '</span></td>' +
+        '<td><span class="opp-title">' + esc(item.title) + '</span>' + (isNew ? '<span class="new-tag">NEW</span>' : '') + (item.companyName ? ' <span class="opp-meta">at ' + esc(item.companyName) + '</span>' : '') +
+        '<div class="mobile-scores"><span>Prof ' + esc(item.profFit) + '</span><span>Pers ' + esc(item.personalFit) + '</span><span>Evid ' + esc(item.evidenceCoverage) + '</span></div>' +
+        '<a class="opp-link" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">View Source</a></td>' +
+        '<td><span class="badge ' + safeVerdict + '">' + esc(humanVerdict(item.verdict)) + '</span></td>' +
         '<td>' + esc(item.profFit) + '</td>' +
         '<td>' + esc(item.personalFit) + '</td>' +
         '<td>' + esc(item.evidenceCoverage) + '</td>' +
         '<td><div class="btn-group">' +
-        '<button type="button" title="Inspect deterministic evidence" onclick="toggleEvidence(\\'' + safeId + '\\')">Why</button>' +
-        '<button type="button" class="' + (item.userDecision === 'interested' ? 'active' : '') + '" title="Save for later" onclick="setDecision(\\'' + safeId + '\\', \\'interested\\')">Save</button>' +
-        (item.stage === 'evaluated' || item.stage === 'considered'
-          ? '<button type="button" title="Decide to apply" onclick="decideToApply(\\'' + safeId + '\\')">Decide to apply</button>'
-          : item.stage === 'decided'
-            ? '<button type="button" class="active" title="Mark applied" onclick="markApplied(\\'' + esc(item.applicationId) + '\\', \\'' + safeId + '\\')">Mark applied</button>'
-            : '<span class="badge ' + safeStage + '">' + safeStage + '</span>') +
-        '<button type="button" class="' + (item.userDecision === 'dismissed' ? 'active' : '') + '" title="Dismiss" onclick="setDecision(\\'' + safeId + '\\', \\'dismissed\\')">Dismiss</button>' +
+        primaryActionHtml +
+        '<button type="button" data-why-btn="1" aria-expanded="false" title="Inspect deterministic evidence" onclick="toggleEvidence(\\'' + safeId + '\\')">Why</button>' +
+        tailActionHtml +
         '</div></td>'
+      tr.addEventListener('click', function() {
+        const visible = Array.from(document.querySelectorAll('#opp-rows tr[data-opp-id]')).filter(r => r.style.display !== 'none')
+        const idx = visible.indexOf(tr)
+        if (idx >= 0) {
+          selectedIdx = idx
+          visible.forEach(function(r, i) { r.classList.toggle('opp-row-selected', i === selectedIdx) })
+        }
+      })
       rows.appendChild(tr)
     }
 
@@ -3105,6 +2700,7 @@ async function loadTab(reset = false) {
     }
     updateRowChrome()
     applyFilters()
+    announceStatus(humanLabel(currentTab) + ': ' + data.items.length + ' loaded')
   } catch (e) {
     showError('Failed to load opportunities. Please retry.')
     if (sentinel) sentinel.textContent = ''
@@ -3119,14 +2715,17 @@ function removeRowWithFocus(id) {
   const ev = document.getElementById('ev-' + id)
   if (ev) ev.remove()
   if (!row) return
-  const next = row.nextElementSibling || row.previousElementSibling
   row.remove()
   const rows = document.getElementById('opp-rows')
-  if (rows && !rows.querySelector('tr[data-opp-id]')) {
+  const remaining = Array.from(document.querySelectorAll('#opp-rows tr[data-opp-id]')).filter(r => r.style.display !== 'none')
+  if (rows && !remaining.length) {
+    selectedIdx = -1
     renderEmptyReceipt(rows)
-  } else if (next) {
-    const btn = next.querySelector('button')
-    if (btn) btn.focus()
+  } else {
+    selectedIdx = selectedIdx < 0 ? 0 : Math.min(selectedIdx, remaining.length - 1)
+    remaining.forEach(function(r, i) { r.classList.toggle('opp-row-selected', i === selectedIdx) })
+    const btn = remaining[selectedIdx]?.querySelector('button')
+    if (btn) btn.focus({ preventScroll: true })
   }
   updateRowChrome()
 }
@@ -3134,6 +2733,7 @@ function removeRowWithFocus(id) {
 async function decideToApply(id) {
   showError('')
   const item = itemMap.get(id)
+  const prev = item ? item.userDecision : 'new'
   const payload = { id }
   if (item && item.url) payload.url = item.url
   if (item && item.title) payload.notes = item.title + (item.companyName ? ' · ' + item.companyName : '')
@@ -3145,21 +2745,51 @@ async function decideToApply(id) {
     })
     if (!res.ok) { showError('Could not decide to apply: ' + await res.text()); return }
     const data = await res.json()
-    showToast('Added to Applications' + (item ? ': ' + item.title : ''))
     if (item && data.application) {
       item.stage = 'decided'
+      item.userDecision = 'interested'
       item.applicationId = data.application.id
     }
-    const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
-    if (row && data.application) {
-      const btn = row.querySelector('button[title="Decide to apply"]')
-      if (btn) {
-        btn.className = 'active'
-        btn.title = 'Mark applied'
-        btn.textContent = 'Mark applied'
-        btn.setAttribute('onclick', "markApplied('" + esc(data.application.id) + "', '" + esc(id) + "')")
+    if (currentTab !== 'decided') {
+      tabCounts[currentTab] = Math.max(0, (tabCounts[currentTab] || 0) - 1)
+      tabCounts['decided'] = (tabCounts['decided'] || 0) + 1
+      syncCountUI()
+      removeRowWithFocus(id)
+    } else if (decision === 'new' && currentTab === 'decided') {
+      tabCounts['decided'] = Math.max(0, (tabCounts['decided'] || 0) - 1)
+      syncCountUI()
+      removeRowWithFocus(id)
+      showToast('Restored to Inbox' + (item ? ': ' + item.title : ''))
+    } else {
+      const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
+      if (row && data.application) {
+        const btn = row.querySelector('button[title="Decide to apply"]')
+        if (btn) {
+          btn.className = 'active'
+          btn.title = 'Mark applied'
+          btn.textContent = 'Mark applied'
+          btn.setAttribute('onclick', "markApplied('" + esc(data.application.id) + "', '" + esc(id) + "')")
+        }
       }
     }
+    const createdAppId = data.application ? data.application.id : null
+    showToast('Added to Applications' + (item ? ': ' + item.title : ''), function() {
+      const ops = [
+        fetch('/api/opportunities/decision', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, decision: prev || 'new' }),
+        }),
+      ]
+      if (createdAppId) {
+        ops.push(fetch('/api/applications/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: createdAppId }),
+        }))
+      }
+      Promise.all(ops).then(function() { switchTab(currentTab) })
+    }, { href: '/applications', label: 'Open Applications →' })
   } catch {
     showError('Network error while recording decision.')
   }
@@ -3178,9 +2808,20 @@ async function markApplied(applicationId, oppId) {
       tabCounts[currentTab] = Math.max(0, (tabCounts[currentTab] || 0) - 1)
       tabCounts['decided'] = (tabCounts['decided'] || 0) + 1
       syncCountUI()
+      if (oppId) removeRowWithFocus(oppId)
+    } else if (oppId) {
+      const item = itemMap.get(oppId)
+      if (item) item.stage = 'applied'
+      const row = document.querySelector('tr[data-opp-id="' + CSS.escape(oppId) + '"]')
+      const btn = row ? row.querySelector('button[title="Mark applied"]') : null
+      if (btn) {
+        const badge = document.createElement('span')
+        badge.className = 'badge applied'
+        badge.textContent = 'Applied'
+        btn.replaceWith(badge)
+      }
     }
-    showToast('Marked as applied')
-    if (oppId) removeRowWithFocus(oppId)
+    showToast('Marked as applied', null, { href: '/applications', label: 'Open Applications →' })
   } catch {
     showError('Network error while updating application.')
   }
@@ -3197,19 +2838,25 @@ async function setDecision(id, decision) {
       body: JSON.stringify({ id, decision }),
     })
     if (!res.ok) { showError('Could not save decision: ' + await res.text()); return }
-    if (decision === 'dismissed' && currentTab !== 'decided') {
+    if ((decision === 'dismissed' || decision === 'interested') && currentTab !== 'decided') {
       const sourceTab = currentTab
       tabCounts[sourceTab] = Math.max(0, (tabCounts[sourceTab] || 0) - 1)
       tabCounts['decided'] = (tabCounts['decided'] || 0) + 1
       syncCountUI()
       removeRowWithFocus(id)
-      showToast('Dismissed' + (item ? ' ' + item.title : ''), function() {
+      const verb = decision === 'dismissed' ? 'Dismissed' : 'Saved to Decided'
+      showToast(verb + (item ? ': ' + item.title : ''), function() {
         fetch('/api/opportunities/decision', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, decision: prev || 'new' }),
         }).then(function() { switchTab(currentTab) })
       })
+    } else if (decision === 'new' && currentTab === 'decided') {
+      tabCounts['decided'] = Math.max(0, (tabCounts['decided'] || 0) - 1)
+      syncCountUI()
+      removeRowWithFocus(id)
+      showToast('Restored to Inbox' + (item ? ': ' + item.title : ''))
     } else {
       if (item) item.userDecision = decision
       const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
@@ -3239,6 +2886,12 @@ document.addEventListener('keydown', function(e) {
       return
     }
   }
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.evidence-row').forEach(function(el) { el.remove() })
+    document.querySelectorAll('button[data-why-btn]').forEach(function(btn) { btn.setAttribute('aria-expanded', 'false') })
+    return
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return
   const rows = Array.from(document.querySelectorAll('#opp-rows tr[data-opp-id]')).filter(r => r.style.display !== 'none')
   if (!rows.length) return
@@ -3253,7 +2906,6 @@ document.addEventListener('keydown', function(e) {
     const id = rows[selectedIdx].dataset.oppId
     const item = itemMap.get(id)
     if (e.key === 'e') toggleEvidence(id)
-    else if (e.key === 's') setDecision(id, 'interested')
     else if (e.key === 'a') decideToApply(id)
     else if (e.key === 'd') setDecision(id, 'dismissed')
     else if (e.key === 'o' && item && item.url) window.open(item.url, '_blank', 'noopener,noreferrer')
@@ -3261,7 +2913,6 @@ document.addEventListener('keydown', function(e) {
 })
 
 window.addEventListener('DOMContentLoaded', () => {
-  loadSourcesSummary()
   switchTab('needs-attention')
 })
 </script>
@@ -3326,7 +2977,7 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    if (isRead && url.pathname === '/opportunities') {
+    if (isRead && (url.pathname === '/' || url.pathname === '/opportunities')) {
       return htmlPageResponse(request, OPPORTUNITIES_PAGE)
     }
 
@@ -3505,6 +3156,9 @@ window.addEventListener('DOMContentLoaded', () => {
               }
             }
             const totalEvaluatedCount = counts['needs-attention'] + counts['worth-considering'] + counts['unresolved'] + counts['decided']
+            const allSources = await getMergedSources(env)
+            const activeSourceCount = allSources.filter(s => String(s.status || 'Watching').toLowerCase() !== 'paused').length
+            const lastObservedAt = pageItems[0]?.evaluatedAt ?? null
 
             return new Response(JSON.stringify({
               tab,
@@ -3513,6 +3167,8 @@ window.addEventListener('DOMContentLoaded', () => {
               nextBookmark,
               totalInTab: counts[tab] ?? items.length,
               totalEvaluatedCount,
+              activeSourceCount,
+              lastObservedAt,
             }), {
               headers: { 'Content-Type': 'application/json' },
             })
@@ -3556,6 +3212,9 @@ window.addEventListener('DOMContentLoaded', () => {
             personalFit: pers.toFixed(1),
             evidenceCoverage: Math.round(conf * 100) + '%',
             userDecision,
+            matchedCapabilities: Array.isArray(evAny.demonstrated) ? evAny.demonstrated.map((m: any) => m.capabilityName).filter(Boolean) : [],
+            gaps: Array.isArray(evAny.gaps) ? evAny.gaps.map((g: any) => g.capabilityName).filter(Boolean) : [],
+            rationale: evAny.assessment?.rationale || '',
             _pf: pf,
             _conf: conf,
           }
@@ -3574,6 +3233,14 @@ window.addEventListener('DOMContentLoaded', () => {
         const pageItems = tabItems.slice(offset, offset + limit)
         const nextOffset = offset + pageItems.length
 
+        const allSources = await getMergedSources(env)
+        const activeSourceCount = allSources.filter(s => String(s.status || 'Watching').toLowerCase() !== 'paused').length
+        const lastObservedAt = opps.reduce<string | null>((latest, o) => {
+          const ts = o?.evaluatedAt || o?.lastSeenAt || null
+          if (!ts) return latest
+          return !latest || ts > latest ? ts : latest
+        }, null)
+
         return new Response(JSON.stringify({
           tab,
           counts,
@@ -3581,6 +3248,8 @@ window.addEventListener('DOMContentLoaded', () => {
           nextBookmark: nextOffset < tabItems.length ? String(nextOffset) : null,
           totalInTab: tabItems.length,
           totalEvaluatedCount: classified.length,
+          activeSourceCount,
+          lastObservedAt,
         }), {
           headers: { 'Content-Type': 'application/json' },
         })
@@ -3669,10 +3338,25 @@ window.addEventListener('DOMContentLoaded', () => {
       const applications = env.PROVENA_KV
         ? await new KvApplicationRepository(env.PROVENA_KV).list()
         : []
+      const allowedTransitions: Record<string, string[]> = {}
+      for (const fromStatus of APPLICATION_STATUSES) {
+        const probe = { id: 'probe', platform: 'other', status: fromStatus, createdAt: '', updatedAt: '' } as any
+        allowedTransitions[fromStatus] = APPLICATION_STATUSES.filter((toStatus) => {
+          if (toStatus === fromStatus) return true
+          try {
+            if (toStatus === 'applied' && fromStatus === 'ready') { markApplied(probe); return true }
+            transitionApplication(probe, toStatus)
+            return true
+          } catch {
+            return false
+          }
+        })
+      }
       return new Response(JSON.stringify({
         applications,
         summary: summarizeApplications(applications),
         statuses: APPLICATION_STATUSES,
+        allowedTransitions,
         platforms: APPLICATION_PLATFORMS,
       }), {
         headers: { 'Content-Type': 'application/json' },
@@ -3762,16 +3446,17 @@ window.addEventListener('DOMContentLoaded', () => {
           location?: string
           source?: RawOpportunity['source']
         }
-        if (!body.title || !body.description || !body.url) {
-          return new Response(JSON.stringify({ error: 'Missing required fields: title, url, description' }), {
+        if (!body.title || !body.description) {
+          return new Response(JSON.stringify({ error: 'Title and description are required to save to Inbox.' }), {
             status: 400,
             headers: { 'Content-Type': 'application/json' },
           })
         }
         const now = new Date().toISOString()
+        const resolvedUrl = body.url?.trim() || ('manual://evaluated/' + body.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48))
         const rawOpp: RawOpportunity = {
           source: body.source || 'manual',
-          url: body.url,
+          url: resolvedUrl,
           title: body.title.trim(),
           company: body.company?.trim() || undefined,
           location: body.location?.trim() || undefined,

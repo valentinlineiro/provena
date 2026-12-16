@@ -158,6 +158,7 @@ test('GET /sources inline scripts have valid JavaScript syntax and hydrated sour
   assert.equal(res.status, 200)
   const html = await res.text()
   assert.match(html, /window\.__INITIAL_SOURCES__=\[/)
+  assert.ok(!html.includes("decision === 'new'"), 'SOURCES_PAGE must not contain stray inbox decision references')
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]!)
   assert.ok(scripts.length >= 2)
   for (const script of scripts) {

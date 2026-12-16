@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T09:30:00Z",
+  "generatedAt": "2026-12-16T16:40:00Z",
   "title": "Design System: Provena Web — Quiet Workspace",
   "extensions": {
     "colorMeta": {
@@ -43,8 +43,8 @@
       "ink-faint": {
         "role": "neutral",
         "displayName": "Slate Faint",
-        "canonical": "#64748b",
-        "tonalRamp": ["#111827", "#243044", "#3b4960", "#64748b", "#8595ab", "#aebbc9", "#d5dee8", "#f4f7fa"]
+        "canonical": "#526075",
+        "tonalRamp": ["#111827", "#243044", "#3b4960", "#526075", "#7a8ba3", "#aebbc9", "#d5dee8", "#f4f7fa"]
       },
       "border-hairline": {
         "role": "neutral",
@@ -193,8 +193,8 @@
       "dark-ink-faint": {
         "role": "neutral",
         "displayName": "Dark Faint Ink",
-        "canonical": "#64748b",
-        "tonalRamp": ["#111827", "#243044", "#3b4960", "#64748b", "#8595ab", "#aebbc9", "#d5dee8", "#f4f7fa"]
+        "canonical": "#94a3b8",
+        "tonalRamp": ["#111827", "#233044", "#3b4c66", "#5c708e", "#7c90ab", "#94a3b8", "#cbd5e1", "#f1f5f9"]
       },
       "dark-border": {
         "role": "neutral",
@@ -316,21 +316,13 @@
         "displayName": "Page Title",
         "purpose": "Route h1 headings inside .header-band paired with muted subtitles capped at 66ch."
       },
-      "stat-value": {
-        "displayName": "Stat Value",
-        "purpose": "Primary tabular numeric readouts inside .pass-strip metric cards and .market-banner stat boxes."
-      },
-      "chapter-role": {
-        "displayName": "Chapter Role",
-        "purpose": "Current role heading inside the .chapter card on /."
-      },
       "brand-wordmark": {
         "displayName": "Brand Wordmark",
         "purpose": "Sentence-case Provena wordmark beside the 24px indigo P mark in .site-nav."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Subtitles, Career Compass narratives, and capture text capped at 66ch–68ch."
+        "purpose": "Subtitles, quiet receipt messages, and readable copy capped at 66ch–68ch."
       },
       "ui-control": {
         "displayName": "UI Control & Table Cell",
@@ -338,11 +330,11 @@
       },
       "section-heading": {
         "displayName": "Section Heading",
-        "purpose": "Muted Inter h2 section titles on /."
+        "purpose": "Muted Figtree h2 section titles across /evaluate, /cv, and /kit."
       },
       "label": {
         "displayName": "Label & Meta",
-        "purpose": "Metric card labels (.pass-label), subtitles (.pass-sub), form labels, .kit-label, and .opp-meta."
+        "purpose": "Form labels, .kit-label, .opp-meta, and secondary status lines."
       },
       "table-header": {
         "displayName": "Table Header",
@@ -421,23 +413,15 @@
       "name": "Top Navigation Bar",
       "kind": "nav",
       "refersTo": "site-nav",
-      "description": "Sticky 60px white navigation bar with indigo P brand mark, soft #eef2ff active route pill, and outline SVG theme toggle.",
-      "html": "<nav class=\"ds-site-nav\"><div class=\"ds-nav-inner\"><div class=\"ds-nav-left\"><div class=\"ds-brand-group\"><svg class=\"ds-brand-mark\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"currentColor\"/><path d=\"M8.5 17V7H12.75C14.683 7 16 8.21 16 10.05C16 11.89 14.683 13.1 12.75 13.1H10.5V17H8.5ZM10.5 11.4H12.55C13.45 11.4 14 10.89 14 10.05C14 9.21 13.45 8.7 12.55 8.7H10.5V11.4Z\" fill=\"#FFFFFF\"/></svg><a class=\"ds-brand\" href=\"#\">Provena</a></div><div class=\"ds-links\"><a href=\"#\">Story</a><a href=\"#\">Identity</a><a href=\"#\">Sources</a><a class=\"ds-active\" href=\"#\">Inbox</a><a href=\"#\">Applications</a></div></div><button class=\"ds-theme-toggle\" type=\"button\" aria-label=\"Toggle dark mode\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41\"/></svg></button></div></nav>",
+      "description": "Sticky 60px white navigation bar with indigo P brand mark, 3 canonical links (Inbox, Sources, Identity), soft #eef2ff active pill, and outline SVG theme toggle.",
+      "html": "<nav class=\"ds-site-nav\" aria-label=\"Primary\"><div class=\"ds-nav-inner\"><div class=\"ds-nav-left\"><div class=\"ds-brand-group\"><svg class=\"ds-brand-mark\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><rect width=\"24\" height=\"24\" rx=\"6\" fill=\"currentColor\"/><path d=\"M8.5 17V7H12.75C14.683 7 16 8.21 16 10.05C16 11.89 14.683 13.1 12.75 13.1H10.5V17H8.5ZM10.5 11.4H12.55C13.45 11.4 14 10.89 14 10.05C14 9.21 13.45 8.7 12.55 8.7H10.5V11.4Z\" fill=\"#FFFFFF\"/></svg><a class=\"ds-brand\" href=\"#\">Provena</a></div><div class=\"ds-links\"><a class=\"ds-active\" aria-current=\"page\" href=\"#\">Inbox</a><a href=\"#\">Sources</a><a href=\"#\">Identity</a></div></div><button class=\"ds-theme-toggle\" type=\"button\" aria-label=\"Toggle dark mode\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41\"/></svg></button></div></nav>",
       "css": ".ds-site-nav { background: #ffffff; color: #0f172a; border-bottom: 1px solid #e2e8f0; font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-nav-inner { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .ds-nav-left { display: flex; align-items: center; gap: 2rem; } .ds-brand-group { display: inline-flex; align-items: center; gap: 0.625rem; } .ds-brand-mark { display: block; color: #4f46e5; } .ds-brand { font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.015em; color: #0f172a; text-decoration: none; } .ds-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; } .ds-links a { display: inline-flex; align-items: center; padding: 0.4375rem 0.75rem; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: #475569; text-decoration: none; transition: background 150ms ease, color 150ms ease; } .ds-links a:hover { color: #0f172a; background: #f1f5f9; } .ds-links a:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; } .ds-links a.ds-active { background: #eef2ff; color: #4338ca; font-weight: 600; } .ds-theme-toggle { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: #ffffff; color: #475569; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; } .ds-theme-toggle:hover { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; } .ds-theme-toggle:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; } .ds-theme-toggle:active { background: #e2e8f0; }"
-    },
-    {
-      "name": "Summary Metric Card Grid",
-      "kind": "card",
-      "refersTo": "stat-card",
-      "description": "Four-column responsive summary metric strip with 10px rounded white cards, hairline borders, and an indigo-tinted action card.",
-      "html": "<div class=\"ds-pass-strip\"><div class=\"ds-pass-seg\"><div class=\"ds-pass-label\">Observation Sources</div><div class=\"ds-pass-val\">4 Active</div><div class=\"ds-pass-sub\">Continuous background sync</div></div><div class=\"ds-pass-seg\"><div class=\"ds-pass-label\">Opportunities Evaluated</div><div class=\"ds-pass-val\">4,147</div><div class=\"ds-pass-sub\">Deterministic Protocol v1</div></div><div class=\"ds-pass-seg\"><div class=\"ds-pass-label\">Require Attention</div><div class=\"ds-pass-val ds-accent-alert\">3</div><div class=\"ds-pass-sub\">New items stay highlighted</div></div><div class=\"ds-pass-seg ds-pass-highlight\"><div class=\"ds-pass-label\">Feeds &amp; Adapters</div><div class=\"ds-pass-val\">Source Catalog</div><a class=\"ds-pass-link\" href=\"#\">Manage Sources →</a></div></div>",
-      "css": ".ds-pass-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.875rem; font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-pass-seg { padding: 1rem 1.125rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); display: flex; flex-direction: column; justify-content: space-between; } .ds-pass-seg.ds-pass-highlight { background: #eef2ff; border-color: #c7d2fe; } .ds-pass-label { font-size: 0.8125rem; font-weight: 500; color: #64748b; margin-bottom: 0.375rem; } .ds-pass-highlight .ds-pass-label { color: #4338ca; } .ds-pass-val { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #0f172a; line-height: 1.2; } .ds-pass-val.ds-accent-alert { color: #b45309; } .ds-pass-sub { font-size: 0.8125rem; color: #64748b; margin-top: 0.25rem; } .ds-pass-link { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: #4338ca; text-decoration: none; margin-top: 0.5rem; } .ds-pass-link:hover { text-decoration: underline; } .ds-pass-link:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }"
     },
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Restrained indigo primary CTA button (6px radius, 40px height, Inter 600).",
+      "description": "Restrained indigo primary CTA button (6px radius, 40px height, Figtree 600).",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">+ Connect Source</button>",
       "css": ".ds-btn-primary { font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.875rem; font-weight: 600; padding: 0.5625rem 1rem; min-height: 40px; background: #4f46e5; color: #ffffff; border: 1px solid #4f46e5; border-radius: 6px; cursor: pointer; transition: background 140ms ease; } .ds-btn-primary:hover { background: #4338ca; border-color: #4338ca; } .ds-btn-primary:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; } .ds-btn-primary:active { background: #3730a3; }"
     },
@@ -445,9 +429,9 @@
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Quiet bordered button for row actions, sync triggers, and clipboard copy controls.",
-      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Sync</button>",
-      "css": ".ds-btn-secondary { font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.8125rem; font-weight: 500; padding: 0.375rem 0.75rem; min-height: 32px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; transition: background 140ms ease, border-color 140ms ease; } .ds-btn-secondary:hover { background: #f1f5f9; border-color: #64748b; } .ds-btn-secondary:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; } .ds-btn-secondary:active { background: #e2e8f0; }"
+      "description": "Quiet bordered button for evidence inspection, pause/resume, and clipboard copy controls.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Why</button>",
+      "css": ".ds-btn-secondary { font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.8125rem; font-weight: 500; padding: 0.375rem 0.75rem; min-height: 32px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; transition: background 140ms ease, border-color 140ms ease; } .ds-btn-secondary:hover { background: #f1f5f9; border-color: #526075; } .ds-btn-secondary:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; } .ds-btn-secondary:active { background: #e2e8f0; }"
     },
     {
       "name": "Segmented Tab Bar",
@@ -462,14 +446,14 @@
       "kind": "chip",
       "refersTo": "badge-apply",
       "description": "Four-verdict Protocol v1 semantic pills plus the inline indigo NEW tag and active source status pill.",
-      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-strong\">strong-candidate</span><span class=\"ds-badge ds-consider\">consider</span><span class=\"ds-badge ds-abstain\">abstain</span><span class=\"ds-badge ds-skip\">skip</span><span class=\"ds-new-tag\">NEW</span><span class=\"ds-status-pill\"><span class=\"ds-status-dot\"></span>Active</span></div>",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-strong\">Apply</span><span class=\"ds-badge ds-consider\">Consider</span><span class=\"ds-badge ds-abstain\">Abstain</span><span class=\"ds-badge ds-skip\">Skip</span><span class=\"ds-new-tag\">NEW</span><span class=\"ds-status-pill\"><span class=\"ds-status-dot\"></span>Watching</span></div>",
       "css": ".ds-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-badge { display: inline-block; padding: 0.3rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); } .ds-badge.ds-strong { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; } .ds-badge.ds-consider { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; } .ds-badge.ds-abstain { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; } .ds-badge.ds-skip { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; } .ds-new-tag { display: inline-block; font-size: 0.6875rem; font-weight: 600; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; padding: 0.125rem 0.5rem; border-radius: 9999px; } .ds-status-pill { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; font-weight: 600; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 0.2rem 0.625rem; border-radius: 9999px; } .ds-status-dot { width: 6px; height: 6px; border-radius: 9999px; background: #047857; }"
     },
     {
       "name": "Text Input Field",
       "kind": "input",
       "refersTo": "input-field",
-      "description": "40px clean-bordered input (6px radius) paired with a sentence-case Inter field label.",
+      "description": "40px clean-bordered input (6px radius) paired with a sentence-case Figtree field label.",
       "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-url\">Career page URL</label><input class=\"ds-input\" id=\"ds-url\" type=\"url\" placeholder=\"https://boards.greenhouse.io/stripe\" /></div>",
       "css": ".ds-field { display: flex; flex-direction: column; gap: 0.375rem; max-width: 24rem; font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-label { font-size: 0.8125rem; font-weight: 500; color: #475569; } .ds-input { width: 100%; min-height: 40px; padding: 0.5625rem 0.75rem; font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.875rem; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; transition: border-color 140ms ease; } .ds-input:hover { border-color: #64748b; } .ds-input:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; border-color: #4f46e5; }"
     },
@@ -478,19 +462,18 @@
       "kind": "card",
       "refersTo": "tag-new",
       "description": "12px rounded opportunity ledger with soft-indigo unacknowledged NEW row above a receded decided row and JetBrains Mono tabular metrics.",
-      "html": "<div class=\"ds-inbox-card\"><table class=\"ds-opp-table\"><thead><tr><th>Opportunity</th><th>Verdict</th><th>Prof Fit</th><th>Evidence</th></tr></thead><tbody><tr class=\"ds-row-new\"><td><span class=\"ds-opp-title\">Staff Systems Engineer</span><span class=\"ds-new-tag\">NEW</span><div class=\"ds-opp-meta\">at Stripe</div></td><td><span class=\"ds-badge ds-strong\">strong-candidate</span></td><td class=\"ds-num\">8.7</td><td class=\"ds-num\">84%</td></tr><tr class=\"ds-row-receded\"><td><span class=\"ds-opp-title\">Backend Engineer</span><div class=\"ds-opp-meta\">at Linear</div></td><td><span class=\"ds-badge ds-consider\">consider</span></td><td class=\"ds-num\">6.4</td><td class=\"ds-num\">62%</td></tr></tbody></table></div>",
+      "html": "<div class=\"ds-inbox-card\"><table class=\"ds-opp-table\"><thead><tr><th>Opportunity</th><th>Verdict</th><th>Prof Fit</th><th>Evidence</th></tr></thead><tbody><tr class=\"ds-row-new\"><td><span class=\"ds-opp-title\">Staff Systems Engineer</span><span class=\"ds-new-tag\">NEW</span><div class=\"ds-opp-meta\">at Stripe</div></td><td><span class=\"ds-badge ds-strong\">Apply</span></td><td class=\"ds-num\">8.7</td><td class=\"ds-num\">84%</td></tr><tr class=\"ds-row-receded\"><td><span class=\"ds-opp-title\">Backend Engineer</span><div class=\"ds-opp-meta\">at Linear</div></td><td><span class=\"ds-badge ds-consider\">Consider</span></td><td class=\"ds-num\">6.4</td><td class=\"ds-num\">62%</td></tr></tbody></table></div>",
       "css": ".ds-inbox-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); overflow: hidden; font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-opp-table { width: 100%; border-collapse: collapse; } .ds-opp-table th, .ds-opp-table td { padding: 0.9375rem 1.125rem; text-align: left; font-size: 0.875rem; border-bottom: 1px solid #e2e8f0; vertical-align: middle; } .ds-opp-table tbody tr:last-child td { border-bottom: none; } .ds-opp-table th { background: #f8fafc; font-size: 0.75rem; font-weight: 600; color: #64748b; } .ds-opp-table tbody tr:hover td { background: #f8fafc; } .ds-opp-table tbody tr.ds-row-new td { background: #eef2ff; } .ds-opp-table tbody tr.ds-row-receded { opacity: 0.62; } .ds-opp-title { font-weight: 600; color: #0f172a; font-size: 0.9375rem; } .ds-opp-meta { color: #475569; font-size: 0.8125rem; margin-top: 0.125rem; } .ds-num { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: #475569; } .ds-new-tag { display: inline-block; font-size: 0.6875rem; font-weight: 600; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; padding: 0.125rem 0.5rem; border-radius: 9999px; margin-left: 0.5rem; vertical-align: middle; } .ds-badge { display: inline-block; padding: 0.3rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; } .ds-badge.ds-strong { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; } .ds-badge.ds-consider { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }"
     }
   ],
   "narrative": {
     "northStar": "The Quiet Workspace",
-    "overview": "Provena Web is a calm, razor-sharp personal career workspace built at the craft bar of Linear and Stripe Dashboard. Every route opens onto a cool-slate ground (`#f8fafc` light, `#0b0f19` dark) anchored by a sticky white top navigation bar, pure white cards framed by crisp 1px hairline borders (`#e2e8f0`), and restrained ambient shadows. Information that is handled, deterministic, or already decided recedes into neutral slate ink so only unacknowledged opportunities, active navigation, and primary actions draw the eye.\n\nThe system replaces the earlier high-contrast Gate Board chrome (matte black header, signal yellow, dashed perforations, uppercase monospace headings) with quiet neutral surfaces, `Inter` for clean UI hierarchy, and `JetBrains Mono` reserved strictly for tabular data, scores, timestamps, URLs, and trace output. It rejects noisy job-board feeds, decorative gradients, and visual clutter so a senior practitioner can complete a 2–5 minute check-in with minimal attention cost.",
+    "overview": "Provena Web is a calm, razor-sharp personal career workspace built at the craft bar of Linear and Stripe Dashboard. Every route opens onto a cool-slate ground (`#f8fafc` light, `#0b0f19` dark) anchored by a sticky white top navigation bar, pure white cards framed by crisp 1px hairline borders (`#e2e8f0`), and restrained ambient shadows. Information that is handled, deterministic, or already decided recedes into neutral slate ink so only unacknowledged opportunities, active navigation, and primary actions draw the eye.\n\nThe system replaces the earlier high-contrast Gate Board chrome (matte black header, signal yellow, dashed perforations, uppercase monospace headings) with quiet neutral surfaces, `Figtree` for clean UI hierarchy, and `JetBrains Mono` reserved strictly for tabular data, scores, timestamps, URLs, and trace output. It rejects noisy job-board feeds, decorative KPI strips, gradients, and visual clutter so a senior practitioner can complete a 2–5 minute check-in with minimal attention cost.",
     "keyCharacteristics": [
-      "Sticky white top navigation bar (`60px` height) with a `24px` rounded-square indigo `P` brand mark, soft `#eef2ff` active route pills, and an outline SVG theme toggle.",
-      "Four-column responsive summary metric card grid (`.pass-strip`) with pure white `#ffffff` cards, `10px` radius, `1px` hairline borders, and subtle `--shadow-xs` elevation.",
+      "Sticky white top navigation bar (`60px` height) with a `24px` rounded-square indigo `P` brand mark, 3 canonical links (Inbox, Sources, Identity), soft `#eef2ff` active route pills, and an outline SVG theme toggle.",
       "Restrained indigo accent (`#4f46e5` light, `#6366f1` / `#818cf8` dark) reserved for active navigation, primary CTAs, focus rings, and unacknowledged `NEW` rows and counts.",
-      "Four distinct semantic verdict channels (Emerald `APPLY`, Amber `CONSIDER`, Violet `ABSTAIN`, Rose `SKIP`) rendered as soft-tinted pill badges with matching 1px borders.",
-      "Clean `Inter` UI typography paired with `JetBrains Mono` strictly for tabular numerals, coverage scores, ISO dates, source URLs, and code/JSON projections.",
+      "Four distinct semantic verdict channels (Emerald `Apply`, Amber `Consider`, Violet `Abstain`/`Unresolved`, Rose `Skip`) rendered as soft-tinted pill badges with matching 1px borders.",
+      "Clean `Figtree` UI typography paired with `JetBrains Mono` strictly for tabular numerals, coverage scores, ISO dates, source URLs, and code/JSON projections.",
       "Full light and dark theme parity persisted via `localStorage` (`provena-theme`) with zero pre-paint flash (`THEME_INIT_SCRIPT`)."
     ],
     "rules": [
@@ -506,7 +489,7 @@
       },
       {
         "name": "The Mono-for-Data-Only Rule",
-        "body": "`JetBrains Mono` with `font-variant-numeric: tabular-nums` is restricted to machine data—scores, counts, percentages, dates, URLs, and traces—while all headings, labels, navigation, and buttons stay in `Inter`.",
+        "body": "`JetBrains Mono` with `font-variant-numeric: tabular-nums` is restricted to machine data—scores, counts, percentages, dates, URLs, and traces—while all headings, labels, navigation, and buttons stay in `Figtree`.",
         "section": "typography"
       },
       {
@@ -516,7 +499,7 @@
       }
     ],
     "dos": [
-      "Do use `Inter` for all headings, labels, navigation, buttons, and body copy, reserving `JetBrains Mono` (`tabular-nums`) strictly for numeric metrics, scores, dates, URLs, and code/trace blocks.",
+      "Do use `Figtree` for all headings, labels, navigation, buttons, and body copy, reserving `JetBrains Mono` (`tabular-nums`) strictly for numeric metrics, scores, dates, URLs, and code/trace blocks.",
       "Do reserve `--c-brand` / `--c-accent-soft` (`#4f46e5` / `#eef2ff`) for active route pills, primary buttons, `:focus-visible` outlines, non-zero attention counts, and unacknowledged `NEW` rows.",
       "Do frame every card with `1px solid var(--c-border)` plus `--shadow-xs` (`--shadow-sm` for primary anchors, `--shadow-md` for `.cv-sheet`), and use `1px solid var(--c-border-strong)` on interactive inputs and secondary buttons.",
       "Do maintain full light and dark parity exclusively through the `--c-*`, `--shadow-*`, and `--radius-*` custom properties in `src/shell.ts` so `THEME_INIT_SCRIPT` switches cleanly without flashes.",

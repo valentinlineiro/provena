@@ -81,8 +81,68 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        tab: { type: 'string', enum: ['needs-attention', 'consider', 'unresolved', 'all'], default: 'needs-attention' },
+        tab: { type: 'string', enum: ['needs-attention', 'consider', 'worth-considering', 'unresolved', 'all'], default: 'needs-attention' },
         limit: { type: 'number', default: 20 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'provena_get_digest',
+    description: 'Fetch a concise digest of needs-attention and worth-considering opportunities plus active observation sources.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', default: 10 },
+        format: { type: 'string', enum: ['json', 'markdown'], default: 'json' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'provena_decide_opportunity',
+    description: 'Promote an evaluated opportunity to an active application decision (creates a decided application record).',
+    inputSchema: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: { type: 'string', description: 'Opportunity ID from the Inbox or ingest-item response.' },
+        platform: { type: 'string', description: 'Optional ATS/platform (greenhouse, ashby, lever, linkedin, workday, company-site, other).' },
+        url: { type: 'string', description: 'Optional posting URL.' },
+        notes: { type: 'string', description: 'Optional decision notes.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'provena_prepare_cv',
+    description: 'Generate a tailored CV projection (Markdown + structured JSON + readiness) for a target role or focus area.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        role: { type: 'string', description: 'Target role title, e.g. Staff Software Engineer.' },
+        emphasize: { type: 'array', items: { type: 'string' }, description: 'Capabilities or technologies to emphasize.' },
+        audience: { type: 'string', enum: ['technical', 'recruiter', 'executive'], default: 'technical' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'provena_list_applications',
+    description: 'List active job applications and their lifecycle summary.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'provena_create_application',
+    description: 'Create a tracked job application record in Provena.',
+    inputSchema: {
+      type: 'object',
+      required: ['platform'],
+      properties: {
+        platform: { type: 'string', description: 'Platform: greenhouse, ashby, lever, linkedin, workday, company-site, email, referral, other.' },
+        url: { type: 'string' },
+        notes: { type: 'string' },
+        opportunityId: { type: 'string' },
       },
       additionalProperties: false,
     },
@@ -186,6 +246,36 @@ export async function handleMcpMessage(
           data = await callJsonApi(`${cleanBase}/api/opportunities?tab=${encodeURIComponent(tab)}&limit=${limit}`)
           break
         }
+        case 'provena_get_digest': {
+          const limit = typeof args.limit === 'number' ? args.limit : 10
+          const format = typeof args.format === 'string' ? args.format : 'json'
+          data = await callJsonApi(`${cleanBase}/api/digest?limit=${limit}&format=${encodeURIComponent(format)}`)
+          break
+        }
+        case 'provena_decide_opportunity':
+          data = await callJsonApi(`${cleanBase}/api/opportunities/decide`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(args),
+          })
+          break
+        case 'provena_prepare_cv':
+          data = await callJsonApi(`${cleanBase}/api/cv/preview`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(args),
+          })
+          break
+        case 'provena_list_applications':
+          data = await callJsonApi(`${cleanBase}/api/applications`)
+          break
+        case 'provena_create_application':
+          data = await callJsonApi(`${cleanBase}/api/applications`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(args),
+          })
+          break
         default:
           return {
             jsonrpc: '2.0',

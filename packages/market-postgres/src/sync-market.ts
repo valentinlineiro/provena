@@ -15,12 +15,12 @@ import {
   DeclarativeMarketRecognizer,
   composeKnowledge,
   PROMOTED_OPERATIONAL_KNOWLEDGE,
-  getEmbeddedProfile,
   assessOpportunityDescription,
   formatOpportunityForAssessment,
   makeOpportunityId,
 } from '@provena/core'
 import type { JobBoardProvider } from '@provena/core'
+import profile from '../../provena-web/src/profile.js'
 import {
   PostgresMarketOpportunityRepository,
   PostgresMarketPostingRepository,
@@ -55,7 +55,6 @@ async function main() {
     const recognizer = new DeclarativeMarketRecognizer(composedK)
     const engine = new MarketIngestionEngine(oppRepo, postRepo, modelStore, recognizer)
     const feedService = new MarketFeedService(postRepo, engine)
-    const profile = getEmbeddedProfile()
 
     const registered = await sourceRepo.list('valentin')
     const activeSources = registered.length > 0

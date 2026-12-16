@@ -1091,6 +1091,32 @@ test('evaluateOpportunity classifies pre-sales, pure management, and embedded fi
   assert.equal(pureManager.verdict, 'skip')
 })
 
+test('assessPreferences evaluates structured Location: geography and remote work mode', async () => {
+  const { assessPreferences, projectPersonalFit } = await import('./opportunity.js')
+  const prefs = {
+    targets: {
+      workModes: [{ mode: 'remote' as const, strength: 'required' as const }],
+      geographies: [{ continent: 'Europe' }],
+    },
+    constraints: {},
+  }
+
+  const euRemote = projectPersonalFit(assessPreferences('Role: Staff Engineer\nLocation: Remote, Europe\n\nBuild APIs.', prefs))
+  assert.equal(euRemote.eligible, true)
+  assert.equal(euRemote.score, 10)
+  assert.equal(euRemote.assessedCount, 2)
+
+  const globalRemote = projectPersonalFit(assessPreferences('Role: Staff Engineer\nLocation: Remote, Global\n\nBuild APIs.', prefs))
+  assert.equal(globalRemote.eligible, true)
+  assert.equal(globalRemote.score, 10)
+
+  const amerRemote = projectPersonalFit(assessPreferences('Role: Staff Engineer\nLocation: Remote, AMER\n\nBuild APIs.', prefs))
+  assert.equal(amerRemote.eligible, false)
+
+  const apacRemote = projectPersonalFit(assessPreferences('Role: Staff Engineer\nLocation: Remote, APAC\n\nBuild APIs.', prefs))
+  assert.equal(apacRemote.eligible, false)
+})
+
 
 
 

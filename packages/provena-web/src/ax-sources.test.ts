@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import worker from './index.js'
 
-function createMockKv() {
+function createMockKv(): KVNamespace {
   const store = new Map<string, string>()
   return {
     get: async (key: string, type?: string) => {
@@ -13,11 +13,14 @@ function createMockKv() {
     put: async (key: string, val: string) => { store.set(key, val) },
     delete: async (key: string) => { store.delete(key) },
     list: async () => ({ keys: [...store.keys()].map(name => ({ name })), list_complete: true }),
-  }
+    getWithMetadata: async () => ({ value: null, metadata: null }),
+  } as unknown as KVNamespace
 }
 
+const EMPTY_ENV = {} as any
+
 test('GET /llms.txt and HEAD /llms.txt expose machine-readable agent manifest', async () => {
-  const getRes = await worker.fetch(new Request('https://provena.example/llms.txt'), {})
+  const getRes = await worker.fetch(new Request('https://provena.example/llms.txt'), EMPTY_ENV)
   assert.equal(getRes.status, 200)
   assert.match(getRes.headers.get('Content-Type') ?? '', /text\/plain/)
   const text = await getRes.text()
@@ -26,13 +29,13 @@ test('GET /llms.txt and HEAD /llms.txt expose machine-readable agent manifest', 
   assert.match(text, /\/api\/opportunities\/ingest-item/)
   assert.match(text, /\/api\/opportunities\/ingest/)
 
-  const headRes = await worker.fetch(new Request('https://provena.example/llms.txt', { method: 'HEAD' }), {})
+  const headRes = await worker.fetch(new Request('https://provena.example/llms.txt', { method: 'HEAD' }), EMPTY_ENV)
   assert.equal(headRes.status, 200)
   assert.equal(await headRes.text(), '')
 })
 
 test('GET /api/agent/context returns one-shot structured profile, compass, sources, and endpoints', async () => {
-  const res = await worker.fetch(new Request('https://provena.example/api/agent/context'), {})
+  const res = await worker.fetch(new Request('https://provena.example/api/agent/context'), EMPTY_ENV)
   assert.equal(res.status, 200)
   assert.match(res.headers.get('Content-Type') ?? '', /application\/json/)
   const body = await res.json() as any

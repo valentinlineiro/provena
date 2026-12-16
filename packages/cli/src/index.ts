@@ -256,7 +256,7 @@ async function cmdEvaluate(
   let sourceMeta: { type: 'text' | 'url'; url?: string; title?: string; company?: string } = { type: 'text' }
 
   if (opts.url) {
-    const raw = await new UrlOpportunitySource(opts.url).fetch()
+    const raw = await new UrlOpportunitySource().fetch({ url: opts.url })
     description = raw.description
     sourceMeta = {
       type: 'url',
@@ -301,13 +301,13 @@ async function cmdEvaluate(
   }
 
   console.log(`Verdict: ${payload.verdict}`)
-  console.log(`Professional fit: ${professionalFit.status}`)
-  console.log(`Personal fit: ${personalFit.status}`)
+  console.log(`Professional fit: ${professionalFit.score.toFixed(1)}/10`)
+  console.log(`Personal fit: ${personalFit.score.toFixed(1)}/10`)
   if (legacyEv.demonstrated.length > 0) {
-    console.log(`Demonstrated (${legacyEv.demonstrated.length}): ${legacyEv.demonstrated.map(d => d.capability ?? d.term ?? String(d)).slice(0, 6).join(', ')}`)
+    console.log(`Demonstrated (${legacyEv.demonstrated.length}): ${legacyEv.demonstrated.map(d => d.capabilityName).slice(0, 6).join(', ')}`)
   }
   if (legacyEv.gaps.length > 0) {
-    console.log(`Gaps (${legacyEv.gaps.length}): ${legacyEv.gaps.map(g => typeof g === 'string' ? g : (g as any).term ?? String(g)).slice(0, 6).join(', ')}`)
+    console.log(`Gaps (${legacyEv.gaps.length}): ${legacyEv.gaps.slice(0, 6).join(', ')}`)
   }
 }
 

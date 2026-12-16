@@ -1,6 +1,6 @@
 export interface RawOpportunity {
   readonly externalId?: string
-  readonly source: 'url-fetch' | 'greenhouse' | 'lever' | 'ashby' | 'manual'
+  readonly source: 'url-fetch' | 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'recruitee' | 'rss' | 'manual'
   readonly url: string
   readonly title: string
   readonly company?: string
@@ -114,8 +114,16 @@ export async function fetchSafeContent(urlStr: string, options: SafeFetchOptions
     }
 
     const contentType = response.headers.get('content-type') || ''
-    if (!contentType.includes('text/html') && !contentType.includes('application/xhtml') && !contentType.includes('text/plain') && !contentType.includes('json')) {
-      throw new Error(`Unsupported content type "${contentType}". Expected HTML/text.`)
+    if (
+      !contentType.includes('text/html') &&
+      !contentType.includes('application/xhtml') &&
+      !contentType.includes('text/plain') &&
+      !contentType.includes('json') &&
+      !contentType.includes('xml') &&
+      !contentType.includes('rss') &&
+      !contentType.includes('atom')
+    ) {
+      throw new Error(`Unsupported content type "${contentType}". Expected HTML/text/JSON/XML.`)
     }
 
     const reader = response.body?.getReader()
@@ -469,14 +477,260 @@ export class LeverPublicSource implements OpportunitySource {
   }
 }
 
+// ---- WorkablePublicSource (Workable Public Widget API) ---------------------
+
+interface WorkableJobItem {
+  title: string
+  shortcode: string
+  url?: string
+  application_url?: string
+  city?: string
+  state?: string
+  country?: string
+  telecommuting?: boolean
+  published_on?: string
+  description?: string
+  requirements?: string
+  benefits?: string
+}
+
+export class WorkablePublicSource implements OpportunitySource {
+  private readonly boardToken: string
+  private readonly options: SafeFetchOptions
+
+  constructor(boardToken: string, options: SafeFetchOptions = {}) {
+    this.boardToken = boardToken.trim()
+    this.options = options
+  }
+
+  async fetch(input: OpportunitySourceInput): Promise<RawOpportunity> {
+    const jobs = await this.fetchAllBoardJobs()
+    const match = jobs.find(j => j.url === input.url || (j.externalId && input.url.includes(j.externalId)))
+    if (!match) {
+      throw new Error(`Workable job not found on board "${this.boardToken}" for URL: ${input.url}`)
+    }
+    return match
+  }
+
+  async fetchAllBoardJobs(): Promise<RawOpportunity[]> {
+    const listUrl = `https://apply.workable.com/api/v1/widget/accounts/${encodeURIComponent(this.boardToken)}?details=true`
+    const { html } = await fetchSafeContent(listUrl, this.options)
+    const data = JSON.parse(html) as { jobs?: WorkableJobItem[] }
+
+    if (!data.jobs || !Array.isArray(data.jobs)) {
+      return []
+    }
+
+    return data.jobs.map(job => this.mapJob(job))
+  }
+
+  private mapJob(job: WorkableJobItem): RawOpportunity {
+    const parts = [job.description, job.requirements, job.benefits]
+      .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+      .map(s => stripHtmlTags(decodeHtmlEntities(s)))
+      .filter(Boolean)
+
+    const locParts = [job.city, job.state, job.country].filter(Boolean)
+    const location = locParts.length > 0
+      ? (job.telecommuting ? `${locParts.join(', ')} (Remote)` : locParts.join(', '))
+      : (job.telecommuting ? 'Remote' : undefined)
+
+    return {
+      externalId: String(job.shortcode),
+      source: 'workable' as const,
+      url: job.url || job.application_url || `https://apply.workable.com/${this.boardToken}/j/${job.shortcode}/`,
+      title: job.title,
+      company: this.boardToken,
+      location,
+      publishedAt: job.published_on,
+      description: parts.join('\n\n').trim(),
+    }
+  }
+}
+
+// ---- RecruiteePublicSource (Recruitee Public Offers API) -------------------
+
+interface RecruiteeOfferItem {
+  id: number | string
+  slug?: string
+  title: string
+  description?: string
+  requirements?: string
+  careers_url?: string
+  location?: string
+  city?: string
+  country?: string
+  remote?: boolean
+  created_at?: string
+}
+
+export class RecruiteePublicSource implements OpportunitySource {
+  private readonly boardToken: string
+  private readonly options: SafeFetchOptions
+
+  constructor(boardToken: string, options: SafeFetchOptions = {}) {
+    this.boardToken = boardToken.trim()
+    this.options = options
+  }
+
+  async fetch(input: OpportunitySourceInput): Promise<RawOpportunity> {
+    const jobs = await this.fetchAllBoardJobs()
+    const match = jobs.find(j => j.url === input.url || (j.externalId && input.url.includes(j.externalId)))
+    if (!match) {
+      throw new Error(`Recruitee offer not found on board "${this.boardToken}" for URL: ${input.url}`)
+    }
+    return match
+  }
+
+  async fetchAllBoardJobs(): Promise<RawOpportunity[]> {
+    const listUrl = `https://${encodeURIComponent(this.boardToken)}.recruitee.com/api/offers/`
+    const { html } = await fetchSafeContent(listUrl, this.options)
+    const data = JSON.parse(html) as { offers?: RecruiteeOfferItem[] }
+
+    if (!data.offers || !Array.isArray(data.offers)) {
+      return []
+    }
+
+    return data.offers.map(offer => this.mapOffer(offer))
+  }
+
+  private mapOffer(offer: RecruiteeOfferItem): RawOpportunity {
+    const parts = [offer.description, offer.requirements]
+      .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+      .map(s => stripHtmlTags(decodeHtmlEntities(s)))
+      .filter(Boolean)
+
+    const location = offer.location
+      || [offer.city, offer.country].filter(Boolean).join(', ')
+      || (offer.remote ? 'Remote' : undefined)
+
+    return {
+      externalId: String(offer.id),
+      source: 'recruitee' as const,
+      url: offer.careers_url || `https://${this.boardToken}.recruitee.com/o/${offer.slug || offer.id}`,
+      title: offer.title,
+      company: this.boardToken,
+      location: location || undefined,
+      publishedAt: offer.created_at,
+      description: parts.join('\n\n').trim(),
+    }
+  }
+}
+
+// ---- RssFeedSource (Generic RSS 2.0 & Atom Job Feeds) ----------------------
+
+function extractXmlTag(block: string, tagName: string): string | undefined {
+  const re = new RegExp(`<${tagName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`, 'i')
+  const m = block.match(re)
+  if (!m || !m[1]) return undefined
+  const raw = m[1].trim()
+  const cdata = raw.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/)
+  return (cdata ? cdata[1]! : raw).trim()
+}
+
+function extractAtomLink(block: string): string | undefined {
+  const hrefMatch = block.match(/<link[^>]*\shref=["']([^"']+)["'][^>]*\/?>/i)
+  if (hrefMatch?.[1]) return decodeHtmlEntities(hrefMatch[1].trim())
+  return extractXmlTag(block, 'link')
+}
+
+export class RssFeedSource implements OpportunitySource {
+  private readonly feedUrl: string
+  private readonly feedSlug: string
+  private readonly options: SafeFetchOptions
+
+  constructor(feedUrl: string, options: SafeFetchOptions = {}) {
+    this.feedUrl = feedUrl.trim()
+    this.options = options
+    try {
+      const u = new URL(this.feedUrl)
+      this.feedSlug = u.hostname.replace(/^www\./, '')
+    } catch {
+      this.feedSlug = 'rss-feed'
+    }
+  }
+
+  async fetch(input: OpportunitySourceInput): Promise<RawOpportunity> {
+    const jobs = await this.fetchAllBoardJobs()
+    const match = jobs.find(j => j.url === input.url)
+    if (!match) {
+      throw new Error(`RSS item not found in feed "${this.feedUrl}" for URL: ${input.url}`)
+    }
+    return match
+  }
+
+  async fetchAllBoardJobs(): Promise<RawOpportunity[]> {
+    const { html: xml } = await fetchSafeContent(this.feedUrl, this.options)
+    const items: RawOpportunity[] = []
+
+    const rssBlocks = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)]
+    if (rssBlocks.length > 0) {
+      for (const m of rssBlocks) {
+        const block = m[1] ?? ''
+        const title = stripHtmlTags(decodeHtmlEntities(extractXmlTag(block, 'title') ?? '')).trim()
+        const link = decodeHtmlEntities(extractXmlTag(block, 'link') ?? '').trim()
+        const guid = extractXmlTag(block, 'guid') ?? link
+        const descRaw = extractXmlTag(block, 'content:encoded') ?? extractXmlTag(block, 'description') ?? ''
+        const description = stripHtmlTags(decodeHtmlEntities(descRaw)).trim()
+        const pubDate = extractXmlTag(block, 'pubDate')
+        if (!title || !link) continue
+        items.push({
+          externalId: guid || link,
+          source: 'rss' as const,
+          url: link,
+          title,
+          company: this.feedSlug,
+          publishedAt: pubDate,
+          description: description || title,
+        })
+      }
+      return items
+    }
+
+    const atomBlocks = [...xml.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)]
+    for (const m of atomBlocks) {
+      const block = m[1] ?? ''
+      const title = stripHtmlTags(decodeHtmlEntities(extractXmlTag(block, 'title') ?? '')).trim()
+      const link = extractAtomLink(block) ?? ''
+      const id = extractXmlTag(block, 'id') ?? link
+      const descRaw = extractXmlTag(block, 'content') ?? extractXmlTag(block, 'summary') ?? ''
+      const description = stripHtmlTags(decodeHtmlEntities(descRaw)).trim()
+      const updated = extractXmlTag(block, 'updated') ?? extractXmlTag(block, 'published')
+      if (!title || !link) continue
+      items.push({
+        externalId: id || link,
+        source: 'rss' as const,
+        url: link,
+        title,
+        company: this.feedSlug,
+        publishedAt: updated,
+        description: description || title,
+      })
+    }
+
+    return items
+  }
+}
+
 // ---- Multi-Provider Board Detection & Factory ------------------------------
 
-export type JobBoardProvider = 'greenhouse' | 'ashby' | 'lever'
+export type JobBoardProvider = 'greenhouse' | 'ashby' | 'lever' | 'workable' | 'recruitee' | 'rss'
 
 export interface ParsedJobBoard {
   readonly provider: JobBoardProvider
   readonly boardToken: string
   readonly canonicalUrl: string
+}
+
+function slugifyRssUrl(feedUrl: string): string {
+  try {
+    const u = new URL(feedUrl)
+    const host = u.hostname.replace(/^www\./, '').toLowerCase()
+    const path = u.pathname.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase()
+    return path ? `${host}-${path}`.slice(0, 64) : host
+  } catch {
+    return 'rss-feed'
+  }
 }
 
 export function parseJobBoardInput(rawInput: string, explicitProvider?: JobBoardProvider): ParsedJobBoard {
@@ -485,8 +739,14 @@ export function parseJobBoardInput(rawInput: string, explicitProvider?: JobBoard
     throw new Error('Board URL or token is required')
   }
 
-  // Explicit prefix shorthand: "ashby:anthropic", "lever:linear", "greenhouse:stripe"
-  const prefixMatch = trimmed.match(/^(greenhouse|ashby|lever):([a-zA-Z0-9._-]+)$/i)
+  // Explicit RSS shorthand: "rss:https://example.com/jobs.xml"
+  if (/^rss:https?:\/\//i.test(trimmed)) {
+    const feedUrl = trimmed.slice(4).trim()
+    return { provider: 'rss', boardToken: slugifyRssUrl(feedUrl), canonicalUrl: feedUrl }
+  }
+
+  // Explicit prefix shorthand: "ashby:anthropic", "lever:linear", "workable:acme", "recruitee:acme"
+  const prefixMatch = trimmed.match(/^(greenhouse|ashby|lever|workable|recruitee):([a-zA-Z0-9._-]+)$/i)
   if (prefixMatch && prefixMatch[1] && prefixMatch[2]) {
     const provider = (explicitProvider ?? prefixMatch[1].toLowerCase()) as JobBoardProvider
     return buildParsedBoard(provider, prefixMatch[2])
@@ -494,6 +754,9 @@ export function parseJobBoardInput(rawInput: string, explicitProvider?: JobBoard
 
   // URL detection
   if (/^https?:\/\//i.test(trimmed)) {
+    if (explicitProvider === 'rss') {
+      return { provider: 'rss', boardToken: slugifyRssUrl(trimmed), canonicalUrl: trimmed }
+    }
     const parsed = new URL(trimmed)
     const host = parsed.hostname.toLowerCase()
     const segments = parsed.pathname.split('/').filter(Boolean)
@@ -512,6 +775,19 @@ export function parseJobBoardInput(rawInput: string, explicitProvider?: JobBoard
       if (!token) throw new Error(`Could not extract Greenhouse board token from URL: ${trimmed}`)
       return buildParsedBoard(explicitProvider ?? 'greenhouse', token)
     }
+    if (host.includes('workable.com')) {
+      const token = segments[0] === 'api' ? segments[4] : segments[0]
+      if (!token) throw new Error(`Could not extract Workable board token from URL: ${trimmed}`)
+      return buildParsedBoard(explicitProvider ?? 'workable', token)
+    }
+    if (host.endsWith('.recruitee.com')) {
+      const token = host.replace(/\.recruitee\.com$/, '')
+      if (!token) throw new Error(`Could not extract Recruitee subdomain from URL: ${trimmed}`)
+      return buildParsedBoard(explicitProvider ?? 'recruitee', token)
+    }
+    if (/\.(xml|rss|atom)$/i.test(parsed.pathname) || /\/(rss|feed|atom)(\/|$)/i.test(parsed.pathname)) {
+      return { provider: 'rss', boardToken: slugifyRssUrl(trimmed), canonicalUrl: trimmed }
+    }
     const fallbackToken = segments[segments.length - 1]
     if (!fallbackToken) throw new Error(`Could not extract board token from URL: ${trimmed}`)
     return buildParsedBoard(explicitProvider ?? 'greenhouse', fallbackToken)
@@ -526,7 +802,13 @@ function buildParsedBoard(provider: JobBoardProvider, boardToken: string): Parse
     ? `https://jobs.ashbyhq.com/${clean}`
     : provider === 'lever'
       ? `https://jobs.lever.co/${clean}`
-      : `https://boards.greenhouse.io/${clean}`
+      : provider === 'workable'
+        ? `https://apply.workable.com/${clean}/`
+        : provider === 'recruitee'
+          ? `https://${clean}.recruitee.com/`
+          : provider === 'rss'
+            ? clean
+            : `https://boards.greenhouse.io/${clean}`
   return { provider, boardToken: clean, canonicalUrl }
 }
 
@@ -536,12 +818,15 @@ export interface BoardOpportunitySource extends OpportunitySource {
 
 export function createBoardSource(
   provider: JobBoardProvider,
-  boardToken: string,
+  boardTokenOrUrl: string,
   options: SafeFetchOptions = {},
 ): BoardOpportunitySource {
-  if (provider === 'ashby') return new AshbyPublicSource(boardToken, options)
-  if (provider === 'lever') return new LeverPublicSource(boardToken, options)
-  return new GreenhousePublicSource(boardToken, options)
+  if (provider === 'ashby') return new AshbyPublicSource(boardTokenOrUrl, options)
+  if (provider === 'lever') return new LeverPublicSource(boardTokenOrUrl, options)
+  if (provider === 'workable') return new WorkablePublicSource(boardTokenOrUrl, options)
+  if (provider === 'recruitee') return new RecruiteePublicSource(boardTokenOrUrl, options)
+  if (provider === 'rss') return new RssFeedSource(boardTokenOrUrl, options)
+  return new GreenhousePublicSource(boardTokenOrUrl, options)
 }
 
 // ---- OpportunityRepository (Durable Opportunity Memory) --------------------

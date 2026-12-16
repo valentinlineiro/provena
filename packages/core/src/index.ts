@@ -82,7 +82,7 @@ export type { OpportunityAssessmentRecord } from './opportunity-assessment-mater
 export { deriveOpportunityDedupeKey, assessOpportunityDescription } from './opportunity-assessment-materialization.js'
 
 export type { RawOpportunity, OpportunitySourceInput, OpportunitySource, SafeFetchOptions, StoredOpportunity, OpportunityUserDecision, GreenhouseJobItem, AshbyJobItem, LeverJobItem, JobBoardProvider, ParsedJobBoard, BoardOpportunitySource, OpportunityRepository } from './opportunity-source.js'
-export { validateSafeUrl, fetchSafeContent, extractJobFromHtml, UrlOpportunitySource, GreenhousePublicSource, AshbyPublicSource, LeverPublicSource, parseJobBoardInput, createBoardSource, hashOpportunityKey, MemoryOpportunityRepository, reconcileBoardSync } from './opportunity-source.js'
+export { validateSafeUrl, fetchSafeContent, extractJobFromHtml, UrlOpportunitySource, GreenhousePublicSource, AshbyPublicSource, LeverPublicSource, WorkablePublicSource, RecruiteePublicSource, RssFeedSource, parseJobBoardInput, createBoardSource, hashOpportunityKey, MemoryOpportunityRepository, reconcileBoardSync } from './opportunity-source.js'
 
 // ── O2.1: PreferenceSet & Retrieval Port ────────────────────────────────────
 export type {

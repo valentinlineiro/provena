@@ -42,7 +42,7 @@ test('GET /api/agent/context returns one-shot structured profile, compass, sourc
   assert.equal(body.product?.name, 'Provena')
   assert.ok(body.identity?.name)
   assert.ok(body.compass?.readiness)
-  assert.deepEqual(body.sources?.supportedProviders, ['greenhouse', 'ashby', 'lever'])
+  assert.deepEqual(body.sources?.supportedProviders, ['greenhouse', 'ashby', 'lever', 'workable', 'recruitee', 'rss'])
   assert.ok(Array.isArray(body.sources?.items))
   assert.equal(body.endpoints?.ingestItem, 'POST /api/opportunities/ingest-item')
 })
@@ -162,5 +162,51 @@ test('GET /sources inline scripts have valid JavaScript syntax and hydrated sour
   assert.ok(scripts.length >= 2)
   for (const script of scripts) {
     assert.doesNotThrow(() => new Function(script), 'Inline script must parse cleanly')
+  }
+})
+
+test('PATCH and DELETE /api/sources pause, resume, and remove observed sources', async () => {
+  const originalFetch = globalThis.fetch
+  const mockKv = createMockKv()
+  try {
+    globalThis.fetch = (async () =>
+      new Response(`<?xml version="1.0"?><rss version="2.0"><channel><item><title>Staff Go Engineer</title><link>https://feeds.example.com/jobs/1</link><description>Go, TypeScript, Postgres</description></item></channel></rss>`, {
+        status: 200,
+        headers: { 'Content-Type': 'application/xml' },
+      })
+    ) as typeof fetch
+
+    const ingestRes = await worker.fetch(new Request('https://provena.example/api/opportunities/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'https://feeds.example.com/jobs.rss' }),
+    }), { PROVENA_KV: mockKv })
+    assert.equal(ingestRes.status, 200)
+    const ingested = await ingestRes.json() as any
+    assert.equal(ingested.provider, 'rss')
+    assert.equal(ingested.fetchedCount, 1)
+
+    const token = ingested.boardToken
+    const patchRes = await worker.fetch(new Request('https://provena.example/api/sources', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, status: 'Paused' }),
+    }), { PROVENA_KV: mockKv })
+    assert.equal(patchRes.status, 200)
+    const patched = await patchRes.json() as any
+    assert.equal(patched.status, 'Paused')
+
+    const delRes = await worker.fetch(new Request(`https://provena.example/api/sources?token=${encodeURIComponent(token)}`, {
+      method: 'DELETE',
+    }), { PROVENA_KV: mockKv })
+    assert.equal(delRes.status, 200)
+    const deleted = await delRes.json() as any
+    assert.equal(deleted.deleted, true)
+
+    const listRes = await worker.fetch(new Request('https://provena.example/api/sources?fresh=1'), { PROVENA_KV: mockKv })
+    const listData = await listRes.json() as any
+    assert.equal(listData.sources.find((s: any) => s.token === token), undefined)
+  } finally {
+    globalThis.fetch = originalFetch
   }
 })

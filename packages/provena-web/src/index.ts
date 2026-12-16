@@ -1746,9 +1746,9 @@ interface ObservationSourceItem {
 
 const DEFAULT_OBSERVATION_SOURCES: ObservationSourceItem[] = [
   { name: 'Stripe Careers', provider: 'Greenhouse', token: 'stripe', url: 'https://boards.greenhouse.io/stripe', status: 'Watching', jobsObserved: '3,482' },
-  { name: 'OpenAI Careers', provider: 'Greenhouse', token: 'openai', url: 'https://boards.greenhouse.io/openai', status: 'Watching', jobsObserved: '412' },
-  { name: 'Anthropic Careers', provider: 'Ashby', token: 'anthropic', url: 'https://jobs.ashbyhq.com/anthropic', status: 'Watching', jobsObserved: '189' },
-  { name: 'Linear Careers', provider: 'Lever', token: 'linear', url: 'https://jobs.lever.co/linear', status: 'Watching', jobsObserved: '64' },
+  { name: 'OpenAI Careers', provider: 'Ashby', token: 'openai', url: 'https://jobs.ashbyhq.com/openai', status: 'Watching', jobsObserved: '412' },
+  { name: 'Linear Careers', provider: 'Ashby', token: 'linear', url: 'https://jobs.ashbyhq.com/linear', status: 'Watching', jobsObserved: '32' },
+  { name: 'Wealthfront Careers', provider: 'Lever', token: 'wealthfront', url: 'https://jobs.lever.co/wealthfront', status: 'Watching', jobsObserved: '13' },
 ]
 
 const memoryCustomSources: ObservationSourceItem[] = []
@@ -3536,8 +3536,18 @@ window.addEventListener('DOMContentLoaded', () => {
             const assessmentRepo = new PostgresMarketAssessmentRepository(sql)
             const composedK = composeKnowledge(...PROMOTED_OPERATIONAL_KNOWLEDGE)
             const recognizer = new DeclarativeMarketRecognizer(composedK)
+            const modelCache = new Map<string, ReturnType<DeclarativeMarketRecognizer['extractMarketRequirements']>>()
+            const cachedRecognizer = {
+              extractMarketRequirements(text: string) {
+                const hit = modelCache.get(text)
+                if (hit) return hit
+                const computed = recognizer.extractMarketRequirements(text)
+                modelCache.set(text, computed)
+                return computed
+              },
+            } as DeclarativeMarketRecognizer
 
-            const engine = new MarketIngestionEngine(oppRepo, postRepo, modelStore, recognizer)
+            const engine = new MarketIngestionEngine(oppRepo, postRepo, modelStore, cachedRecognizer)
             const ingestResult = await engine.ingest(fetchedRawJobs, {
               now: new Date().toISOString(),
               marketKnowledgeVersion: composedK.version,
@@ -3549,22 +3559,20 @@ window.addEventListener('DOMContentLoaded', () => {
             for (const rawOpp of fetchedRawJobs) {
               const externalId = rawOpp.externalId ?? rawOpp.url
               const oppDedupeKey = deriveOpportunityDedupeKey(rawOpp.company, boardToken, externalId)
-              const record = assessOpportunityDescription(oppDedupeKey, rawOpp.description, profile, recognizer, new Date().toISOString())
+              const record = assessOpportunityDescription(oppDedupeKey, rawOpp.description, profile, cachedRecognizer, new Date().toISOString())
               await assessmentRepo.saveAssessment(record)
             }
 
-            if (!env.PROVENA_KV) {
-              return new Response(JSON.stringify({
-                provider,
-                boardToken,
-                fetchedCount: fetchedRawJobs.length,
-                newlyAddedCount: ingestResult.newlyAddedPostings,
-                totalMemoryCount: ingestResult.totalIngested,
-                dbDirect: true,
-              }), {
-                headers: { 'Content-Type': 'application/json' },
-              })
-            }
+            return new Response(JSON.stringify({
+              provider,
+              boardToken,
+              fetchedCount: fetchedRawJobs.length,
+              newlyAddedCount: ingestResult.newlyAddedPostings,
+              totalMemoryCount: ingestResult.totalIngested,
+              dbDirect: true,
+            }), {
+              headers: { 'Content-Type': 'application/json' },
+            })
           } finally {
             await sql.end()
           }

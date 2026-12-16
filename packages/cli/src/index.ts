@@ -31,6 +31,7 @@ import { MarkdownResumeRenderer, RecruiterBriefRenderer, ApplicationKitRenderer 
 import { HtmlResumeRenderer } from '@provena/html'
 import { cmdInit } from './init.js'
 import { startServer } from './serve.js'
+import { startMcpServer } from './mcp.js'
 import { runLandingReview, runLandingAccept } from './commands/landing.js'
 import type { Profile } from '@provena/core'
 
@@ -139,6 +140,7 @@ Usage:
   provena init <workspace>
   provena add [<text>] [--workspace <path>]
   provena serve [--workspace <path>] [--port <number>]
+  provena mcp [--url <baseUrl>]
   provena demo [options]
   provena import linkedin <export.zip> [options]
   provena --help
@@ -150,6 +152,7 @@ Commands:
   init      Guided setup of a new workspace
   add       Capture something quickly
   serve     Start capture web interface
+  mcp       Start stdio MCP server for AI agents (Claude, Codex, Antigravity)
   demo      See a sample profile rendered immediately
   import    Import data into a workspace from external sources
 
@@ -487,6 +490,13 @@ if (command === 'render') {
   }
   try { await startServer(workspacePath, port) }
   catch (e) { err(e instanceof Error ? e.message : String(e)) }
+} else if (command === 'mcp') {
+  let baseUrl: string | undefined
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--url') baseUrl = args[++i]
+  }
+  try { await startMcpServer(baseUrl) }
+  catch (e) { err(e instanceof Error ? e.message : String(e)) }
 } else if (command === 'import') {
   const subcommand = args[0]
   if (subcommand === 'linkedin') {
@@ -530,5 +540,5 @@ if (command === 'render') {
     err(`Unknown landing command: "${subcommand}". Available: review, accept`)
   }
 } else {
-  err(`Unknown command: "${command}"`, 'Available commands: render, validate, evaluate, init, landing, add, serve, demo, import')
+  err(`Unknown command: "${command}"`, 'Available commands: render, validate, evaluate, init, landing, add, serve, mcp, demo, import')
 }

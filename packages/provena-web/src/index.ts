@@ -456,7 +456,7 @@ ${renderAppShell(
   '</div>' +
   '<div class="chapter-foot">' +
   '<div class="meta" id="chapter-meta"></div>' +
-  '<button class="continue" onclick="chapterClick()">Log milestone</button>' +
+  '<button type="button" class="continue" onclick="chapterClick()">Log milestone</button>' +
   '</div>' +
   '</div>' +
   '</section>' +
@@ -465,7 +465,7 @@ ${renderAppShell(
   '<div class="quick" id="quick"></div>' +
   '<textarea id="content" aria-label="Add evidence to your story" placeholder="I just..."></textarea>' +
   '<div class="action-bar" style="display:flex;gap:0.5rem;">' +
-  '<button id="save-capture-btn" onclick="save()">Add to my story</button>' +
+  '<button type="button" id="save-capture-btn" onclick="save()">Add to my story</button>' +
   '<button type="button" onclick="hideAdd()" style="width:auto;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border-strong);">Cancel</button>' +
   '</div>' +
   '<p id="status" role="status" aria-live="polite"></p>' +
@@ -777,7 +777,7 @@ ${APP_SHELL_CSS}
     background: var(--c-surface);
     backdrop-filter: none;
     border-top: 1px solid var(--c-border);
-    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--shadow-bar);
   }
   .cv-sheet { padding: 0; overflow-x: visible; }
   .cv-sheet .cv-document { padding: 1.25rem !important; max-width: 100% !important; width: 100% !important; }
@@ -800,7 +800,8 @@ ${htmlRenderer.renderStyles()}
 
 @media screen {
   .cv-sheet .cv-chip { font-size: 0.75rem !important; line-height: 1.35 !important; padding: 0.15rem 0.5rem !important; }
-  .cv-sheet .summary, .cv-sheet .cv-document-article p, .cv-sheet .cv-document-article li { max-width: 62ch; text-wrap: pretty; }
+  .cv-sheet .summary { max-width: 56ch; text-wrap: pretty; }
+  .cv-sheet .cv-document-article p, .cv-sheet .cv-document-article li { max-width: 62ch; text-wrap: pretty; }
   .cv-sheet .cv-document-article-header span, .cv-sheet time { white-space: nowrap; flex-shrink: 0; }
 }
 
@@ -947,8 +948,8 @@ ${renderAppShell(
   '<div class="meta" id="readiness" data-meta="readiness"></div>' +
   '<div class="your-cv">Export</div>' +
   '<div class="row">' +
-  '<button onclick="exportPdf()">Download PDF</button>' +
-  '<button class="btn-secondary" onclick="exportJsonResume()">JSON Resume</button>' +
+  '<button type="button" onclick="exportPdf()">Download PDF</button>' +
+  '<button type="button" class="btn-secondary" onclick="exportJsonResume()">JSON Resume</button>' +
   '</div>' +
   '</aside>' +
   '<div class="cv-canvas">' +
@@ -1507,14 +1508,21 @@ function cvContextFromBody(body: unknown): CVContext {
   }
 }
 
+function htmlPageResponse(request: Request, html: string): Response {
+  const headers = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+  }
+  return new Response(request.method === 'HEAD' ? null : html, { headers })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    const isRead = request.method === 'GET' || request.method === 'HEAD'
 
-    if (request.method === 'GET' && url.pathname === '/') {
-      return new Response(PAGE, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
+    if (isRead && url.pathname === '/') {
+      return htmlPageResponse(request, PAGE)
     }
 
     if (request.method === 'GET' && url.pathname === '/api/captures') {
@@ -1566,10 +1574,8 @@ export default {
       }
     }
 
-    if (request.method === 'GET' && url.pathname === '/cv') {
-      return new Response(CV_PAGE, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
+    if (isRead && url.pathname === '/cv') {
+      return htmlPageResponse(request, CV_PAGE)
     }
 
     if (request.method === 'POST' && url.pathname === '/api/cv/preview') {
@@ -1591,10 +1597,8 @@ export default {
       }
     }
 
-    if (request.method === 'GET' && url.pathname === '/evaluate') {
-      return new Response(EVALUATE_PAGE, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
+    if (isRead && url.pathname === '/evaluate') {
+      return htmlPageResponse(request, EVALUATE_PAGE)
     }
 
     if (request.method === 'POST' && url.pathname === '/api/evaluate-url') {
@@ -2462,10 +2466,10 @@ ${renderAppShell(
   '<div class="inbox-card">' +
   '<div class="inbox-card-header">' +
   '<div class="tabs" role="tablist" aria-label="Attention Inbox tabs">' +
-  '<button class="tab-btn active" role="tab" aria-selected="true" aria-controls="inbox" id="tab-needs-attention" onclick="switchTab(\'needs-attention\')">Needs Attention <span class="count-pill" id="cnt-needs-attention">0</span></button>' +
-  '<button class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-worth-considering" onclick="switchTab(\'worth-considering\')">Worth Considering <span class="count-pill" id="cnt-worth-considering">0</span></button>' +
-  '<button class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-unresolved" onclick="switchTab(\'unresolved\')">Unresolved <span class="count-pill" id="cnt-unresolved">0</span></button>' +
-  '<button class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-decided" onclick="switchTab(\'decided\')">Decided <span class="count-pill" id="cnt-decided">0</span></button>' +
+  '<button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="inbox" id="tab-needs-attention" onclick="switchTab(\'needs-attention\')">Needs Attention <span class="count-pill" id="cnt-needs-attention">0</span></button>' +
+  '<button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-worth-considering" onclick="switchTab(\'worth-considering\')">Worth Considering <span class="count-pill" id="cnt-worth-considering">0</span></button>' +
+  '<button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-unresolved" onclick="switchTab(\'unresolved\')">Unresolved <span class="count-pill" id="cnt-unresolved">0</span></button>' +
+  '<button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-decided" onclick="switchTab(\'decided\')">Decided <span class="count-pill" id="cnt-decided">0</span></button>' +
   '</div>' +
   '<div class="inbox-filters" id="inbox-filters" style="display:none;">' +
   '<input id="inbox-search" type="search" aria-label="Filter opportunities by title or company" placeholder="Filter by title or company..." oninput="applyFilters()">' +
@@ -2936,10 +2940,8 @@ window.addEventListener('DOMContentLoaded', () => {
 </html>
 `
 
-    if (request.method === 'GET' && url.pathname === '/sources') {
-      return new Response(SOURCES_PAGE, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
+    if (isRead && url.pathname === '/sources') {
+      return htmlPageResponse(request, SOURCES_PAGE)
     }
 
     if (request.method === 'GET' && url.pathname === '/api/sources') {
@@ -2949,10 +2951,8 @@ window.addEventListener('DOMContentLoaded', () => {
       })
     }
 
-    if (request.method === 'GET' && url.pathname === '/opportunities') {
-      return new Response(OPPORTUNITIES_PAGE, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
+    if (isRead && url.pathname === '/opportunities') {
+      return htmlPageResponse(request, OPPORTUNITIES_PAGE)
     }
 
     if (request.method === 'GET' && url.pathname === '/api/opportunities') {
@@ -3217,16 +3217,12 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    if (request.method === 'GET' && url.pathname === '/applications') {
-      return new Response(APPLICATIONS_PAGE, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
+    if (isRead && url.pathname === '/applications') {
+      return htmlPageResponse(request, APPLICATIONS_PAGE)
     }
 
-    if (request.method === 'GET' && url.pathname === '/kit') {
-      return new Response(KIT_PAGE, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
+    if (isRead && url.pathname === '/kit') {
+      return htmlPageResponse(request, KIT_PAGE)
     }
 
     if (request.method === 'GET' && url.pathname === '/api/applications') {

@@ -55,56 +55,56 @@ colors:
   dark-verdict-danger-border: "rgba(251, 113, 133, 0.3)"
 typography:
   page-title:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.625rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.025em"
   stat-value:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.02em"
     fontFeature: "tnum"
   chapter-role:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.02em"
   brand-wordmark:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.015em"
   body:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0em"
   ui-control:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.5
     letterSpacing: "0em"
   section-heading:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "-0.01em"
   label:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0em"
   table-header:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.3
@@ -117,7 +117,7 @@ typography:
     letterSpacing: "0em"
     fontFeature: "tnum"
   badge-label:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 800
     lineHeight: 1.2
@@ -231,7 +231,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Provena Web — Quiet Workspace
 Colors: primary: indigo-brand #4f46e5; primary: indigo-soft #eef2ff; neutral: page-bg #f8fafc; neutral: surface #ffffff; neutral: ink-primary #0f172a; secondary: verdict-apply #047857; secondary: verdict-consider #b45309; secondary: verdict-abstain #6d28d9; secondary: verdict-danger #be123c (+42 more in the sidecar)
-Fonts: Inter (page-title, stat-value, chapter-role, brand-wordmark, body, ui-control, section-heading, label, table-header, badge-label); JetBrains Mono (mono-data — strictly numerals, scores, dates, URLs, traces)
+Fonts: Figtree (page-title, stat-value, chapter-role, brand-wordmark, body, ui-control, section-heading, label, table-header, badge-label); JetBrains Mono (mono-data — strictly numerals, scores, dates, URLs, traces)
 Type sizes: page-title 1.625rem, stat-value 1.375rem, chapter-role 1.25rem, brand-wordmark 0.9375rem, body 0.9375rem, ui-control 0.875rem, section-heading 0.875rem, label 0.8125rem (+3 more in the frontmatter)
 Spacing: xs 0.375rem, sm 0.625rem, md 0.875rem, lg 1.25rem, xl 1.5rem, page-inline clamp(1rem, 3vw, 2.25rem), page-bottom 3.5rem
 Radius: sm 6px, md 10px, lg 12px, sheet 16px 16px 0 0, pill 9999px

@@ -35,4 +35,13 @@ export class KvApplicationRepository implements ApplicationRepository {
   async findByOpportunityId(opportunityId: string): Promise<Application | undefined> {
     return (await this.readAll()).find((a) => a.opportunityId === opportunityId)
   }
+
+  async remove(id: string): Promise<boolean> {
+    if (!this.kv) return false
+    const all = await this.readAll()
+    const next = all.filter((a) => a.id !== id)
+    if (next.length === all.length) return false
+    await this.kv.put(KV_KEY, JSON.stringify({ applications: next }))
+    return true
+  }
 }

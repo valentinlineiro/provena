@@ -1,7 +1,7 @@
 export const FONTS_HEAD =
   '<link rel="preconnect" href="https://fonts.googleapis.com">' +
   '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-  '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
+  '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
 
 const BRAND_MARK_SVG =
   '<svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
@@ -45,8 +45,9 @@ export function siteNav(section: 'story' | 'prepare' | 'evaluate' | 'opportuniti
     'isDark=d.classList.contains(\'dark\')||(!d.classList.contains(\'light\')&&matchMedia(\'(prefers-color-scheme: dark)\').matches),' +
     'next=isDark?\'light\':\'dark\';' +
     'd.classList.remove(\'dark\',\'light\');d.classList.add(next);' +
+    'this.setAttribute(\'aria-pressed\',String(next===\'dark\'));' +
     'try{localStorage.setItem(\'provena-theme\',next)}catch(e){}' +
-    '" aria-label="Toggle dark mode" title="Toggle dark mode">' +
+    '" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle dark mode">' +
     '<span class="icon-sun">' + SUN_SVG + '</span><span class="icon-moon">' + MOON_SVG + '</span>' +
     '</button>' +
     '</div>' +
@@ -84,6 +85,10 @@ export function renderAppShell(
     '</div>' +
     '<script>' +
     '(function(){' +
+    'var tb=document.querySelector(".theme-toggle");' +
+    'if(tb){tb.setAttribute("aria-pressed",String(document.documentElement.classList.contains("dark")));}' +
+    'var sn=document.querySelector(".site-nav");if(sn){sn.setAttribute("aria-label","Primary");}' +
+    'var ac=document.querySelector(".site-nav a.active");if(ac){ac.setAttribute("aria-current","page");}' +
     'const s=new Set([location.pathname]);' +
     'function p(a){' +
     'const h=a.getAttribute("href");' +
@@ -102,7 +107,7 @@ export function renderAppShell(
 export const APP_SHELL_CSS = `
 :root {
   --space-page-inline: clamp(1rem, 3vw, 2.25rem);
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --c-page-bg: #f8fafc;
@@ -111,7 +116,7 @@ export const APP_SHELL_CSS = `
   --c-surface-subtle: #f8fafc;
   --c-text: #0f172a;
   --c-text-muted: #475569;
-  --c-text-faint: #64748b;
+  --c-text-faint: #526075;
   --c-border: #e2e8f0;
   --c-border-strong: #cbd5e1;
 
@@ -157,7 +162,7 @@ export const APP_SHELL_CSS = `
     --c-surface-subtle: #0f1624;
     --c-text: #f8fafc;
     --c-text-muted: #94a3b8;
-    --c-text-faint: #64748b;
+    --c-text-faint: #94a3b8;
     --c-border: #1e293b;
     --c-border-strong: #334155;
 
@@ -198,7 +203,7 @@ export const APP_SHELL_CSS = `
   --c-surface-subtle: #0f1624;
   --c-text: #f8fafc;
   --c-text-muted: #94a3b8;
-  --c-text-faint: #64748b;
+  --c-text-faint: #94a3b8;
   --c-border: #1e293b;
   --c-border-strong: #334155;
 
@@ -246,6 +251,9 @@ body {
 ::selection { background: var(--c-accent-soft); color: var(--c-accent-text); }
 :focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
 a { color: inherit; text-underline-offset: 0.2em; }
+p { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+.mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 .app-shell { display: flex; flex-direction: column; min-height: 100vh; background: var(--c-page-bg); }
 .app-header { padding: 0; }
@@ -362,7 +370,6 @@ a { color: inherit; text-underline-offset: 0.2em; }
   letter-spacing: -0.025em;
   line-height: 1.2;
   color: var(--c-text);
-  text-wrap: balance;
 }
 .page-header .subtitle, .hero .subtitle {
   color: var(--c-text-muted);
@@ -378,10 +385,6 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .prose { max-width: 68ch; }
 .split-view { display: flex; flex-direction: column; gap: 1.5rem; }
 .split-view > * { flex: 1; min-width: 0; }
-@container page (min-width: 54rem) {
-  .split-view { flex-direction: row; align-items: flex-start; }
-  .action-bar { position: static; background: none; backdrop-filter: none; padding: 0; border: none; }
-}
 .action-bar {
   position: sticky;
   bottom: 0;
@@ -390,6 +393,10 @@ a { color: inherit; text-underline-offset: 0.2em; }
   padding: 0.75rem var(--space-page-inline);
   z-index: 10;
   border-top: 1px solid var(--c-border);
+}
+@container page (min-width: 54rem) {
+  .split-view { flex-direction: row; align-items: flex-start; }
+  .action-bar { position: static; background: none; backdrop-filter: none; padding: 0; border: none; }
 }
 .bottom-sheet {
   position: fixed;
@@ -403,9 +410,16 @@ a { color: inherit; text-underline-offset: 0.2em; }
   z-index: 100;
   box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.16);
   transform: translateY(100%);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
 }
-.bottom-sheet.open { transform: translateY(0); }
+.bottom-sheet.open {
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
 .bottom-sheet-overlay {
   position: fixed;
   inset: 0;
@@ -413,12 +427,21 @@ a { color: inherit; text-underline-offset: 0.2em; }
   backdrop-filter: blur(2px);
   z-index: 99;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 200ms ease-out;
+  transition: opacity 200ms ease-out, visibility 0s linear 200ms;
 }
-.bottom-sheet-overlay.open { opacity: 1; pointer-events: auto; }
+.bottom-sheet-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 200ms ease-out, visibility 0s linear 0s;
+}
+@container page (min-width: 64rem) {
+  .bottom-sheet, .bottom-sheet-overlay { display: none !important; }
+}
 
-/* Summary metric cards (Linear / Stripe craft bar) */
+/* Summary metric cards */
 .pass-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -477,8 +500,49 @@ a { color: inherit; text-underline-offset: 0.2em; }
 }
 .pass-link:hover { text-decoration: underline; }
 
+/* Inline alert & toast primitives */
+.inline-alert {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+  border: 1px solid var(--c-danger-border);
+  margin-bottom: 1rem;
+}
+.toast-bar {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 1rem;
+  background: var(--c-text);
+  color: var(--c-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.toast-bar button {
+  width: auto;
+  min-height: 32px;
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  background: var(--c-accent-bg);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 @media (max-width: 720px) {
-  .site-nav .nav-inner { flex-wrap: wrap; padding-top: 0.625rem; padding-bottom: 0.5rem; gap: 0.5rem 1rem; }
+  .site-nav .nav-inner { flex-wrap: wrap; padding-top: 0.5rem; padding-bottom: 0.5rem; gap: 0.5rem 1rem; }
   .site-nav .nav-left { display: contents; }
   .site-nav .links {
     order: 3;
@@ -492,9 +556,13 @@ a { color: inherit; text-underline-offset: 0.2em; }
     padding-top: 0.375rem;
   }
   .site-nav .links::-webkit-scrollbar { display: none; }
-  .site-nav .links a { padding: 0.375rem 0.625rem; font-size: 0.8125rem; white-space: nowrap; flex-shrink: 0; }
+  .site-nav .links a { padding: 0.5rem 0.75rem; min-height: 44px; font-size: 0.875rem; white-space: nowrap; flex-shrink: 0; }
+  .theme-toggle { width: 44px; height: 44px; min-height: 44px; }
   .header-band-inner { padding-top: 1.375rem; }
   .pass-strip { grid-template-columns: repeat(2, 1fr); }
+}
+@media (pointer: coarse) {
+  .theme-toggle { width: 44px; height: 44px; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

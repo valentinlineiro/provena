@@ -938,9 +938,23 @@ export interface OpportunityAssessment {
 }
 
 export function isMarketBearingChunk(chunk: string): boolean {
-  const lower = chunk.toLowerCase()
-  if (/^(about (us|fever|shakers|the process|you|the role|our company)|benefits|perks|process|our mission|how we work|interview|about the process|about you)/i.test(chunk)) return false
-  if (/(40% discount|health insurance|payflow|wellhub|privacy notice|inclusive workspace|relocation package|english lessons|attract compensation package)/i.test(lower)) return false
+  const trimmed = chunk.trim()
+  if (!trimmed) return false
+  const lower = trimmed.toLowerCase()
+
+  // Structured metadata headers injected for preference assessment (not skill requirements)
+  if (/^(location|company):/i.test(trimmed)) return false
+
+  // Section headings and company/culture/process boilerplate
+  if (/^(about\s+[\w\s-]{1,40}|who we are|our (mission|values|culture|story|team|company)|benefits(\s*&\s*perks)?|perks|what we offer|why (join|work)|how we (work|hire)|our (hiring|interview) process|interview(ing)?(\s+process)?|how to apply|compensation(\s*&\s*benefits)?|equal opportunity|diversity|inclusion|requirements|qualifications|responsibilities|what you('ll| will) do|what we('re| are) looking for|about (the role|you|us|the process))[:.\s!?]*$/i.test(trimmed)) {
+    return false
+  }
+
+  // Legal / EEO / privacy / HR perks / benefits paragraphs
+  if (/(equal (employment )?opportunity|affirmative action|without regard to (race|color|religion|gender|sex|age|national origin)|protected veteran|disability status|reasonable accommodation|privacy (notice|policy)|gdpr|applicant data|personal data|401\s*\(?k\)?|health(,?\s*dental)?(\s*(and|&)\s*vision)?\s*insurance|medical,?\s*dental|parental leave|maternity|paternity|paid time off|unlimited (pto|vacation)|home office (stipend|budget)|wellness (stipend|benefit)|company retreat|team offsites?|relocation package|english lessons|40% discount|payflow|wellhub|inclusive workspace|attract compensation package|e-verify|background check)/i.test(lower)) {
+    return false
+  }
+
   return true
 }
 

@@ -26,6 +26,7 @@ import {
   decodeBookmark,
   deriveOpportunityDedupeKey,
   assessOpportunityDescription,
+  formatOpportunityForAssessment,
   createApplication,
   decideToApply,
   deriveOpportunityStage,
@@ -3713,15 +3714,16 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         const composedK = composeKnowledge(...PROMOTED_OPERATIONAL_KNOWLEDGE)
         const recognizer = new DeclarativeMarketRecognizer(composedK)
-        const marketModel = recognizer.extractMarketRequirements(rawOpp.description)
+        const assessmentText = formatOpportunityForAssessment(rawOpp)
+        const marketModel = recognizer.extractMarketRequirements(assessmentText)
         const resolved = resolveRequirements(marketModel, profile)
         const suffList = resolved.map(evaluateSufficiency)
         const profFit = projectProfessionalFit(suffList)
-        const prefAssessments = assessPreferences(rawOpp.description, profile.preferenceSet)
+        const prefAssessments = assessPreferences(assessmentText, profile.preferenceSet)
         const persFit = projectPersonalFit(prefAssessments)
-        const recCov = computeRecognitionCoverage(rawOpp.description, marketModel)
+        const recCov = computeRecognitionCoverage(assessmentText, marketModel)
         const assessment = applyPolicy(profFit, persFit, recCov)
-        const legacyEv = evaluateOpportunity(rawOpp.description, profile)
+        const legacyEv = evaluateOpportunity(assessmentText, profile)
         const id = hashOpportunityKey(rawOpp)
 
         let stored = false
@@ -3823,7 +3825,8 @@ window.addEventListener('DOMContentLoaded', () => {
               await Promise.all(batch.map(async (rawOpp) => {
                 const externalId = rawOpp.externalId ?? rawOpp.url
                 const oppDedupeKey = deriveOpportunityDedupeKey(rawOpp.company, boardToken, externalId)
-                const record = assessOpportunityDescription(oppDedupeKey, rawOpp.description, profile, cachedRecognizer, nowIso)
+                const assessmentText = formatOpportunityForAssessment(rawOpp)
+                const record = assessOpportunityDescription(oppDedupeKey, assessmentText, profile, cachedRecognizer, nowIso)
                 await assessmentRepo.saveAssessment(record)
               }))
             }
@@ -3865,15 +3868,16 @@ window.addEventListener('DOMContentLoaded', () => {
           fetchedRawJobs,
           raw => raw.source === provider && raw.company === boardToken,
           rawOpp => {
-            const marketModel = recognizer.extractMarketRequirements(rawOpp.description)
+            const assessmentText = formatOpportunityForAssessment(rawOpp)
+            const marketModel = recognizer.extractMarketRequirements(assessmentText)
             const resolved = resolveRequirements(marketModel, profile)
             const suffList = resolved.map(evaluateSufficiency)
             const profFit = projectProfessionalFit(suffList)
-            const prefAssessments = assessPreferences(rawOpp.description, profile.preferenceSet)
+            const prefAssessments = assessPreferences(assessmentText, profile.preferenceSet)
             const persFit = projectPersonalFit(prefAssessments)
-            const recCov = computeRecognitionCoverage(rawOpp.description, marketModel)
+            const recCov = computeRecognitionCoverage(assessmentText, marketModel)
             const assessment = applyPolicy(profFit, persFit, recCov)
-            const legacyEv = evaluateOpportunity(rawOpp.description, profile)
+            const legacyEv = evaluateOpportunity(assessmentText, profile)
 
             return {
               evaluation: {

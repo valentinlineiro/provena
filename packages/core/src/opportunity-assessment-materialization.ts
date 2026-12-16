@@ -31,6 +31,17 @@ export interface OpportunityAssessmentRecord {
   readonly evaluatedAt: string
 }
 
+export function formatOpportunityForAssessment(input: {
+  title?: string
+  location?: string
+  description: string
+}): string {
+  const header: string[] = []
+  if (input.title?.trim()) header.push(`Role: ${input.title.trim()}`)
+  if (input.location?.trim()) header.push(`Location: ${input.location.trim()}`)
+  return header.length > 0 ? `${header.join('\n')}\n\n${input.description}` : input.description
+}
+
 export function deriveOpportunityDedupeKey(
   companyName: string | undefined,
   fallbackName: string | undefined,

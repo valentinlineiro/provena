@@ -17,6 +17,7 @@ import {
   PROMOTED_OPERATIONAL_KNOWLEDGE,
   getEmbeddedProfile,
   assessOpportunityDescription,
+  formatOpportunityForAssessment,
   makeOpportunityId,
 } from '@provena/core'
 import type { JobBoardProvider } from '@provena/core'
@@ -115,10 +116,19 @@ async function main() {
         for (let i = 0; i < result.affectedOpportunityIds.length; i += CONCURRENCY) {
           const batch = result.affectedOpportunityIds.slice(i, i + CONCURRENCY)
           await Promise.all(batch.map(async (opportunityId) => {
-            const postings = await postRepo.listByOpportunity(makeOpportunityId(opportunityId))
+            const oppId = makeOpportunityId(opportunityId)
+            const [opp, postings] = await Promise.all([
+              oppRepo.findById(oppId),
+              postRepo.listByOpportunity(oppId),
+            ])
             const posting = postings[0]
             if (!posting) return
-            const record = assessOpportunityDescription(opportunityId, posting.rawDescription, profile, recognizer, assessedAt)
+            const assessmentText = formatOpportunityForAssessment({
+              title: opp?.title,
+              location: posting.location,
+              description: posting.rawDescription,
+            })
+            const record = assessOpportunityDescription(opportunityId, assessmentText, profile, recognizer, assessedAt)
             await assessmentRepo.saveAssessment(record)
             materialized++
           }))

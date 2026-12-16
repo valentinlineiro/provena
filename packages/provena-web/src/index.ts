@@ -2016,6 +2016,7 @@ async function updateObservedSourceStatus(env: Env, token: string, status: 'Watc
           ingestBoard: 'POST /api/opportunities/ingest',
           ingestItem: 'POST /api/opportunities/ingest-item',
           inbox: 'GET /api/opportunities?tab=needs-attention',
+          digest: 'GET /api/digest',
           applications: 'GET /api/applications',
           cvPreview: 'POST /api/cv/preview',
         },
@@ -3327,6 +3328,71 @@ window.addEventListener('DOMContentLoaded', () => {
 
     if (isRead && url.pathname === '/opportunities') {
       return htmlPageResponse(request, OPPORTUNITIES_PAGE)
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/digest') {
+      const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '10', 10) || 10, 1), 30)
+      const format = (url.searchParams.get('format') || 'json').toLowerCase()
+      const baseOrigin = url.origin
+      const [attRes, consRes, sources] = await Promise.all([
+        this.fetch(new Request(`${baseOrigin}/api/opportunities?tab=needs-attention&limit=${limit}`), env),
+        this.fetch(new Request(`${baseOrigin}/api/opportunities?tab=worth-considering&limit=${limit}`), env),
+        getMergedSources(env),
+      ])
+      const attData = attRes.ok ? (await attRes.json()) as any : { counts: {}, items: [], totalEvaluatedCount: 0 }
+      const consData = consRes.ok ? (await consRes.json()) as any : { counts: {}, items: [], totalEvaluatedCount: 0 }
+      const mapDigestItem = (item: any) => ({
+        id: item.id,
+        title: item.title || item.raw?.title || 'Untitled',
+        company: item.company || item.raw?.company || null,
+        url: item.url || item.raw?.url || null,
+        verdict: item.verdict || item.recommendation || null,
+        professionalFit: item.professionalFit ?? item.prof ?? null,
+        personalFit: item.personalFit ?? item.pers ?? null,
+        confidence: item.confidence ?? null,
+      })
+      const digest = {
+        generatedAt: new Date().toISOString(),
+        counts: attData.counts || consData.counts || {},
+        totalEvaluated: attData.totalEvaluatedCount ?? consData.totalEvaluatedCount ?? 0,
+        needsAttention: (attData.items || []).map(mapDigestItem),
+        worthConsidering: (consData.items || []).map(mapDigestItem),
+        activeSources: sources.filter(s => String(s.status || 'Watching').toLowerCase() !== 'paused').map(s => ({
+          name: s.name,
+          provider: s.provider,
+          jobsObserved: s.jobsObserved,
+        })),
+      }
+
+      if (format === 'markdown' || format === 'md') {
+        const lines: string[] = [
+          `# Provena Digest (${digest.generatedAt.slice(0, 10)})`,
+          `- Needs attention: **${digest.counts['needs-attention'] ?? digest.needsAttention.length}**`,
+          `- Worth considering: **${digest.counts['worth-considering'] ?? digest.worthConsidering.length}**`,
+          `- Active sources: **${digest.activeSources.length}** · Total evaluated: **${digest.totalEvaluated}**`,
+          '',
+        ]
+        if (digest.needsAttention.length > 0) {
+          lines.push('## Needs Attention')
+          for (const i of digest.needsAttention) {
+            lines.push(`- [${i.title}](${i.url || '#'}) (${i.verdict ?? 'strong-candidate'})`)
+          }
+          lines.push('')
+        }
+        if (digest.worthConsidering.length > 0) {
+          lines.push('## Worth Considering')
+          for (const i of digest.worthConsidering) {
+            lines.push(`- [${i.title}](${i.url || '#'}) (${i.verdict ?? 'consider'})`)
+          }
+        }
+        return new Response(lines.join('\n'), {
+          headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'public, max-age=30' },
+        })
+      }
+
+      return new Response(JSON.stringify(digest), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' },
+      })
     }
 
     if (request.method === 'GET' && url.pathname === '/api/opportunities') {

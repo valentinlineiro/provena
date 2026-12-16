@@ -210,3 +210,19 @@ test('PATCH and DELETE /api/sources pause, resume, and remove observed sources',
     globalThis.fetch = originalFetch
   }
 })
+
+test('GET /api/digest returns JSON and Markdown summaries', async () => {
+  const jsonRes = await worker.fetch(new Request('https://provena.example/api/digest?limit=5'), EMPTY_ENV)
+  assert.equal(jsonRes.status, 200)
+  const digest = await jsonRes.json() as any
+  assert.ok(digest.generatedAt)
+  assert.ok(Array.isArray(digest.needsAttention))
+  assert.ok(Array.isArray(digest.worthConsidering))
+  assert.ok(Array.isArray(digest.activeSources))
+
+  const mdRes = await worker.fetch(new Request('https://provena.example/api/digest?format=markdown'), EMPTY_ENV)
+  assert.equal(mdRes.status, 200)
+  assert.match(mdRes.headers.get('Content-Type') ?? '', /text\/markdown/)
+  const md = await mdRes.text()
+  assert.match(md, /# Provena Digest/)
+})

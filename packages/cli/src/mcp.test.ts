@@ -13,6 +13,10 @@ test('MCP initialize and tools/list expose all 6 Provena agent tools', async () 
   assert.ok(tools.some((t: any) => t.name === 'provena_get_context'))
   assert.ok(tools.some((t: any) => t.name === 'provena_ingest_opportunity'))
   assert.ok(tools.some((t: any) => t.name === 'provena_sync_source'))
+  assert.ok(tools.some((t: any) => t.name === 'provena_get_digest'))
+  assert.ok(tools.some((t: any) => t.name === 'provena_decide_opportunity'))
+  assert.ok(tools.some((t: any) => t.name === 'provena_prepare_cv'))
+  assert.ok(tools.some((t: any) => t.name === 'provena_create_application'))
 })
 
 test('MCP tools/call routes provena_get_context and provena_evaluate_opportunity to Provena HTTP API', async () => {

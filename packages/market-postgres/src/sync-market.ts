@@ -70,6 +70,8 @@ async function main() {
         }]
 
     console.log(`Syncing ${activeSources.length} active observation source(s)...`)
+    const digestHits: Array<{ source: string; title: string; recommendation: string; prof: number; pers: number; url?: string }> = []
+    let totalNewlyAdded = 0
 
     for (const src of activeSources) {
       try {
@@ -97,6 +99,7 @@ async function main() {
         })
 
         console.log(`[${parsed.provider}:${parsed.boardToken}]`, JSON.stringify(result.ingestResult))
+        totalNewlyAdded += result.ingestResult.newlyAddedPostings
 
         await sourceRepo.upsert({
           id: src.id,
@@ -129,12 +132,43 @@ async function main() {
             })
             const record = assessOpportunityDescription(opportunityId, assessmentText, profile, recognizer, assessedAt)
             await assessmentRepo.saveAssessment(record)
+            if (record.recommendation === 'strong-candidate' || record.recommendation === 'consider') {
+              digestHits.push({
+                source: `${parsed.provider}:${parsed.boardToken}`,
+                title: opp?.title ?? opportunityId,
+                recommendation: record.recommendation,
+                prof: record.professionalFit,
+                pers: record.personalFit,
+                url: posting.url,
+              })
+            }
             materialized++
           }))
         }
         console.log(`[${parsed.provider}:${parsed.boardToken}] Materialized ${materialized} assessment(s).`)
       } catch (err) {
         console.error(`[${src.provider}:${src.id}] Sync failed:`, err instanceof Error ? err.message : String(err))
+      }
+    }
+
+    const webhookUrl = process.env.DIGEST_WEBHOOK_URL?.trim()
+    if (webhookUrl && (totalNewlyAdded > 0 || digestHits.some(h => h.recommendation === 'strong-candidate'))) {
+      const strong = digestHits.filter(h => h.recommendation === 'strong-candidate')
+      const consider = digestHits.filter(h => h.recommendation === 'consider')
+      const text = [
+        `Provena Market Sync: ${totalNewlyAdded} new posting(s), ${strong.length} needs-attention, ${consider.length} worth-considering.`,
+        ...strong.slice(0, 5).map(h => `• [ATTN] ${h.title} (${h.source}) ${h.url ?? ''}`),
+        ...consider.slice(0, 5).map(h => `• [CONSIDER] ${h.title} (${h.source}) ${h.url ?? ''}`),
+      ].join('\n')
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, content: text, totalNewlyAdded, strong, consider }),
+        })
+        console.log('Sent digest webhook notification.')
+      } catch (err) {
+        console.error('Digest webhook failed:', err instanceof Error ? err.message : String(err))
       }
     }
   } finally {

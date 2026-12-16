@@ -8,7 +8,7 @@ colors:
   surface-subtle: "#f8fafc"
   ink-primary: "#0f172a"
   ink-muted: "#475569"
-  ink-faint: "#64748b"
+  ink-faint: "#526075"
   border-hairline: "#e2e8f0"
   border-strong: "#cbd5e1"
   indigo-brand: "#4f46e5"
@@ -33,7 +33,7 @@ colors:
   dark-surface-subtle: "#0f1624"
   dark-ink-primary: "#f8fafc"
   dark-ink-muted: "#94a3b8"
-  dark-ink-faint: "#64748b"
+  dark-ink-faint: "#94a3b8"
   dark-border: "#1e293b"
   dark-border-strong: "#334155"
   dark-indigo-brand: "#6366f1"
@@ -60,19 +60,6 @@ typography:
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.025em"
-  stat-value:
-    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    fontSize: "1.375rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.02em"
-    fontFeature: "tnum"
-  chapter-role:
-    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 700
-    lineHeight: 1.25
-    letterSpacing: "-0.02em"
   brand-wordmark:
     fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.9375rem"
@@ -126,7 +113,7 @@ rounded:
   sm: "6px"
   md: "10px"
   lg: "12px"
-  sheet: "16px 16px 0 0"
+  sheet: "12px 12px 0 0"
   pill: "9999px"
 spacing:
   xs: "0.375rem"
@@ -153,16 +140,6 @@ components:
     textColor: "{colors.ink-muted}"
     rounded: "{rounded.sm}"
     size: "36px"
-  stat-card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink-primary}"
-    rounded: "{rounded.md}"
-    padding: "1rem 1.125rem"
-  stat-card-highlight:
-    backgroundColor: "{colors.indigo-soft}"
-    textColor: "{colors.ink-primary}"
-    rounded: "{rounded.md}"
-    padding: "1rem 1.125rem"
   button-primary:
     backgroundColor: "{colors.indigo-brand}"
     textColor: "{colors.surface}"
@@ -231,10 +208,10 @@ components:
 <!-- impeccable:design-map -->
 Name: Provena Web — Quiet Workspace
 Colors: primary: indigo-brand #4f46e5; primary: indigo-soft #eef2ff; neutral: page-bg #f8fafc; neutral: surface #ffffff; neutral: ink-primary #0f172a; secondary: verdict-apply #047857; secondary: verdict-consider #b45309; secondary: verdict-abstain #6d28d9; secondary: verdict-danger #be123c (+42 more in the sidecar)
-Fonts: Figtree (page-title, stat-value, chapter-role, brand-wordmark, body, ui-control, section-heading, label, table-header, badge-label); JetBrains Mono (mono-data — strictly numerals, scores, dates, URLs, traces)
-Type sizes: page-title 1.625rem, stat-value 1.375rem, chapter-role 1.25rem, brand-wordmark 0.9375rem, body 0.9375rem, ui-control 0.875rem, section-heading 0.875rem, label 0.8125rem (+3 more in the frontmatter)
+Fonts: Figtree (page-title, brand-wordmark, body, ui-control, section-heading, label, table-header, badge-label); JetBrains Mono (mono-data — strictly numerals, scores, dates, URLs, traces)
+Type sizes: page-title 1.625rem, brand-wordmark 0.9375rem, body 0.9375rem, ui-control 0.875rem, section-heading 0.875rem, label 0.8125rem, table-header 0.75rem, badge-label 0.75rem (+1 more in the frontmatter)
 Spacing: xs 0.375rem, sm 0.625rem, md 0.875rem, lg 1.25rem, xl 1.5rem, page-inline clamp(1rem, 3vw, 2.25rem), page-bottom 3.5rem
-Radius: sm 6px, md 10px, lg 12px, sheet 16px 16px 0 0, pill 9999px
+Radius: sm 6px, md 10px, lg 12px, sheet 12px 12px 0 0, pill 9999px
 North Star: "The Quiet Workspace"
 Elevation:
 - Subtle Card Lift (--shadow-xs): 0 1px 2px rgba(15, 23, 42, 0.04)
@@ -254,6 +231,6 @@ Do:
 - Do frame every card with `1px solid var(--c-border)` plus `--shadow-xs` (`--shadow-sm` for primary anchors, `--shadow-md` for `.cv-sheet`), and use `1px solid var(--c-border-strong)` on interactive inputs and secondary buttons.
 - Do maintain full light and dark parity exclusively through the `--c-*`, `--shadow-*`, and `--radius-*` custom properties in `src/shell.ts` so `THEME_INIT_SCRIPT` switches cleanly without flashes.
 - (+1 more)
-Components (8): Top Navigation Bar, Summary Metric Card Grid, Primary Button, Secondary Button, Segmented Tab Bar, Verdict & Status Pills, Text Input Field, Attention Inbox Ledger Card
+Components (7): Top Navigation Bar, Primary Button, Secondary Button, Segmented Tab Bar, Verdict & Status Pills, Text Input Field, Attention Inbox Ledger Card
 Map: src/shell.ts
 Full: .impeccable/design-full.md (read a section when you need its detail)

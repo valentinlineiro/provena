@@ -14,7 +14,7 @@ const kit: ApplicationKitModel = buildApplicationKit(profile)
 function kitField(label: string, value: string): string {
   const isEmpty = !value || !value.trim()
   return (
-    '<div class="kit-field">' +
+    '<div class="kit-field"' + (isEmpty ? ' data-empty="true"' : '') + '>' +
     '<div class="kit-label">' + esc(label) + '</div>' +
     '<div class="kit-value">' + (isEmpty ? '<span style="color:var(--c-text-faint);">—</span>' : esc(value)) + '</div>' +
     '<button class="kit-copy" type="button" data-default-label="Copy" aria-label="Copy ' + esc(label) + '"' + (isEmpty ? ' disabled' : '') + '>Copy</button>' +
@@ -197,7 +197,7 @@ document.addEventListener('click', async (e) => {
   let text
   let fieldName = 'all fields'
   if (btn.id === 'copy-all') {
-    text = Array.from(document.querySelectorAll('.kit-field')).map((f) =>
+    text = Array.from(document.querySelectorAll('.kit-field:not([data-empty="true"])')).map((f) =>
       f.querySelector('.kit-label').textContent + ': ' + f.querySelector('.kit-value').textContent
     ).join('\\n')
   } else {
@@ -466,12 +466,13 @@ ${renderAppShell(
   '</form>' +
   '<div class="app-filter-bar">' +
   '<div class="app-filter-pills" role="group" aria-label="Filter applications">' +
-  '<button type="button" class="app-filter-pill active" id="filter-active" onclick="setAppFilter(\'active\')">Active</button>' +
-  '<button type="button" class="app-filter-pill" id="filter-closed" onclick="setAppFilter(\'closed\')">Closed</button>' +
-  '<button type="button" class="app-filter-pill" id="filter-all" onclick="setAppFilter(\'all\')">All</button>' +
+  '<button type="button" class="app-filter-pill active" aria-pressed="true" id="filter-active" onclick="setAppFilter(\'active\')">Active</button>' +
+  '<button type="button" class="app-filter-pill" aria-pressed="false" id="filter-closed" onclick="setAppFilter(\'closed\')">Closed</button>' +
+  '<button type="button" class="app-filter-pill" aria-pressed="false" id="filter-all" onclick="setAppFilter(\'all\')">All</button>' +
   '</div>' +
   '<p id="summary" style="font-size:0.8125rem;color:var(--c-text-muted);"></p>' +
   '</div>' +
+  '<p style="font-size:0.75rem;color:var(--c-text-faint);margin:-0.25rem 0 0.75rem;">Applications with no updates for 21+ days are marked STALE. Only valid next statuses are enabled in each row.</p>' +
   '<div id="app-list"><div class="empty">Loading applications…</div></div>' +
   '<div id="app-toast" class="toast-bar" role="status" aria-live="polite" style="display:none;"></div>'
 )}
@@ -500,7 +501,9 @@ async function parseErrorText(res) {
 function setAppFilter(next) {
   appFilter = next
   document.querySelectorAll('.app-filter-pill').forEach((btn) => {
-    btn.classList.toggle('active', btn.id === 'filter-' + next)
+    const active = btn.id === 'filter-' + next
+    btn.classList.toggle('active', active)
+    btn.setAttribute('aria-pressed', String(active))
   })
   if (lastData) render(lastData)
 }
@@ -590,17 +593,17 @@ function render(data) {
         (stale.has(a.id) ? '<span class="stale-tag">STALE</span>' : '') +
         (subText ? '<span class="app-sub">' + esc(subText) + '</span>' : '') +
         '</td>' +
-        '<td data-label="Status"><select data-app-id="' + esc(a.id) + '" data-field="status" aria-label="Status" onchange="updateApplication(\\'' + esc(a.id) + '\\', {status: this.value}, \\'status\\')">' +
+        '<td data-label="Status"><select data-app-id="' + esc(a.id) + '" data-field="status" aria-label="Status for ' + esc(titleText) + '" onchange="updateApplication(\\'' + esc(a.id) + '\\', {status: this.value}, \\'status\\')">' +
         STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === a.status ? ' selected' : '') + (allowed && !allowed.has(s) ? ' disabled' : '') + '>' + esc(humanLabel(s)) + '</option>').join('') +
         '</select></td>' +
-        '<td data-label="Next action"><input class="action" data-app-id="' + esc(a.id) + '" data-field="nextAction" aria-label="Next action" value="' + esc(a.nextAction) + '" placeholder="Add next step..." ' +
+        '<td data-label="Next action"><input class="action" data-app-id="' + esc(a.id) + '" data-field="nextAction" aria-label="Next action for ' + esc(titleText) + '" value="' + esc(a.nextAction) + '" placeholder="Add next step..." ' +
         'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextAction: this.value}, \\'nextAction\\')"></td>' +
-        '<td data-label="Due"><input type="date" data-app-id="' + esc(a.id) + '" data-field="nextActionDue" aria-label="Due date" value="' + esc(a.nextActionDue) + '" ' +
+        '<td data-label="Due"><input type="date" data-app-id="' + esc(a.id) + '" data-field="nextActionDue" aria-label="Due date for ' + esc(titleText) + '" value="' + esc(a.nextActionDue) + '" ' +
         'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextActionDue: this.value}, \\'nextActionDue\\')"></td>' +
         '<td data-label="Applied" class="date-cell">' + esc(a.appliedAt ? String(a.appliedAt).slice(0, 10) : '—') + '</td>' +
         '<td>' + (isConfirm
           ? '<div class="del-group"><button type="button" class="btn-del confirming" data-del-confirm="' + esc(a.id) + '" onclick="deleteApplication(\\'' + esc(a.id) + '\\')">Confirm?</button><button type="button" class="btn-del" onclick="cancelDelete(\\'' + esc(a.id) + '\\')">Cancel</button></div>'
-          : '<button type="button" class="btn-del" data-del-trigger="' + esc(a.id) + '" aria-label="Remove application" onclick="requestDelete(\\'' + esc(a.id) + '\\')">Remove</button>') +
+          : '<button type="button" class="btn-del" data-del-trigger="' + esc(a.id) + '" aria-label="Remove ' + esc(titleText) + '" onclick="requestDelete(\\'' + esc(a.id) + '\\')">Remove</button>') +
         '</td>' +
         '</tr>'
     }).join('') +
@@ -624,6 +627,25 @@ function cancelDelete(id) {
     }
   }
 }
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && pendingDeleteId) {
+    const id = pendingDeleteId
+    cancelDelete(id)
+  }
+})
+function updateSummaryLine(data) {
+  const sumEl = document.getElementById('summary')
+  if (!sumEl || !data || !data.summary) return
+  const activeCount = data.summary.active.length
+  const nextCount = data.summary.nextActions.length
+  const staleCount = data.summary.stale.length
+  const waitingCount = data.summary.waitingOnMe.length
+  const parts = [activeCount + ' active']
+  if (nextCount > 0) parts.push(nextCount + ' next action' + (nextCount === 1 ? '' : 's'))
+  if (staleCount > 0) parts.push(staleCount + ' stale (>21d)')
+  if (waitingCount > 0) parts.push(waitingCount + ' waiting on you')
+  sumEl.textContent = data.applications.length ? parts.join(' · ') : ''
+}
 async function updateApplication(id, patch, field) {
   showAppError('')
   showAppToast('Saving…')
@@ -633,11 +655,17 @@ async function updateApplication(id, patch, field) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ id }, patch)),
     })
-    if (!res.ok) { showAppError('Could not update application: ' + await parseErrorText(res)); load({ id, field }); return }
+    if (!res.ok) {
+      showAppError('Could not update application: ' + await parseErrorText(res))
+      if (field === 'status') load({ id, field })
+      return
+    }
     const data = await res.json()
     if (lastData && data.application) {
       const idx = lastData.applications.findIndex((a) => a.id === id)
       if (idx >= 0) lastData.applications[idx] = data.application
+      if (data.summary) lastData.summary = data.summary
+      updateSummaryLine(lastData)
       if (field === 'status') render(lastData)
     }
     showAppToast('Saved')
@@ -646,7 +674,7 @@ async function updateApplication(id, patch, field) {
       if (target) target.focus()
     }
   } catch {
-    showAppError('Network error while updating application.')
+    showAppError('Network error while updating application. Your text was preserved — try again.')
   }
 }
 async function deleteApplication(id) {

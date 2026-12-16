@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { validateSafeUrl, extractJobFromHtml, DeclarativeMarketRecognizer, composeKnowledge, DEFAULT_SOFTWARE_KNOWLEDGE, MLOPS_KNOWLEDGE, GreenhousePublicSource, hashOpportunityKey, reconcileBoardSync, MemoryOpportunityRepository } from './index.js'
+import { validateSafeUrl, extractJobFromHtml, DeclarativeMarketRecognizer, composeKnowledge, DEFAULT_SOFTWARE_KNOWLEDGE, MLOPS_KNOWLEDGE, GreenhousePublicSource, AshbyPublicSource, LeverPublicSource, parseJobBoardInput, createBoardSource, hashOpportunityKey, reconcileBoardSync, MemoryOpportunityRepository } from './index.js'
 import type { RawOpportunity } from './index.js'
 
 test('validateSafeUrl accepts valid public HTTP/HTTPS URLs', () => {
@@ -269,6 +269,92 @@ test('GreenhousePublicSource.fetchAllBoardJobs returns empty array when jobs fie
     const source = new GreenhousePublicSource('empty-board')
     const raws = await source.fetchAllBoardJobs()
     assert.deepEqual(raws, [])
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('parseJobBoardInput detects Greenhouse, Ashby, and Lever from URLs and shorthands', () => {
+  assert.deepEqual(parseJobBoardInput('https://boards.greenhouse.io/openai'), {
+    provider: 'greenhouse',
+    boardToken: 'openai',
+    canonicalUrl: 'https://boards.greenhouse.io/openai',
+  })
+  assert.deepEqual(parseJobBoardInput('https://jobs.ashbyhq.com/anthropic'), {
+    provider: 'ashby',
+    boardToken: 'anthropic',
+    canonicalUrl: 'https://jobs.ashbyhq.com/anthropic',
+  })
+  assert.deepEqual(parseJobBoardInput('https://jobs.lever.co/linear'), {
+    provider: 'lever',
+    boardToken: 'linear',
+    canonicalUrl: 'https://jobs.lever.co/linear',
+  })
+  assert.deepEqual(parseJobBoardInput('ashby:vercel'), {
+    provider: 'ashby',
+    boardToken: 'vercel',
+    canonicalUrl: 'https://jobs.ashbyhq.com/vercel',
+  })
+  assert.deepEqual(parseJobBoardInput('stripe'), {
+    provider: 'greenhouse',
+    boardToken: 'stripe',
+    canonicalUrl: 'https://boards.greenhouse.io/stripe',
+  })
+})
+
+test('AshbyPublicSource.fetchAllBoardJobs maps Ashby posting API payload to RawOpportunity[]', async () => {
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({
+      jobs: [{
+        id: 'ash-1',
+        title: 'Staff Systems Engineer',
+        location: 'Remote',
+        jobUrl: 'https://jobs.ashbyhq.com/anthropic/ash-1',
+        publishedAt: '2026-10-01T00:00:00Z',
+        descriptionPlain: 'Build distributed TypeScript and Kubernetes systems.',
+      }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } })
+  ) as typeof fetch
+
+  try {
+    const source = createBoardSource('ashby', 'anthropic')
+    assert.ok(source instanceof AshbyPublicSource)
+    const raws = await source.fetchAllBoardJobs()
+    assert.equal(raws.length, 1)
+    assert.equal(raws[0]!.source, 'ashby')
+    assert.equal(raws[0]!.externalId, 'ash-1')
+    assert.equal(raws[0]!.title, 'Staff Systems Engineer')
+    assert.equal(raws[0]!.location, 'Remote')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('LeverPublicSource.fetchAllBoardJobs maps Lever posting API payload including lists to RawOpportunity[]', async () => {
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify([{
+      id: 'lev-1',
+      text: 'Principal Architect',
+      hostedUrl: 'https://jobs.lever.co/linear/lev-1',
+      createdAt: 1767225600000,
+      categories: { location: 'Remote Europe' },
+      descriptionPlain: 'Lead architecture evolution.',
+      lists: [{ text: 'Requirements', content: '<li>TypeScript</li><li>Distributed systems</li>' }],
+    }]), { status: 200, headers: { 'content-type': 'application/json' } })
+  ) as typeof fetch
+
+  try {
+    const source = createBoardSource('lever', 'linear')
+    assert.ok(source instanceof LeverPublicSource)
+    const raws = await source.fetchAllBoardJobs()
+    assert.equal(raws.length, 1)
+    assert.equal(raws[0]!.source, 'lever')
+    assert.equal(raws[0]!.externalId, 'lev-1')
+    assert.equal(raws[0]!.title, 'Principal Architect')
+    assert.ok(raws[0]!.description.includes('TypeScript'))
+    assert.equal(raws[0]!.location, 'Remote Europe')
   } finally {
     globalThis.fetch = originalFetch
   }

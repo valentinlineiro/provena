@@ -16,6 +16,11 @@ import {
   applyPolicy,
   UrlOpportunitySource,
   GreenhousePublicSource,
+  AshbyPublicSource,
+  LeverPublicSource,
+  parseJobBoardInput,
+  createBoardSource,
+  hashOpportunityKey,
   reconcileBoardSync,
   MarketIngestionEngine,
   DeclarativeMarketRecognizer,
@@ -42,7 +47,7 @@ import {
   PostgresObservationSourceRepository,
 } from '@provena/market-postgres'
 import postgres from 'postgres'
-import type { CVContext, CVProjection, OpportunityUserDecision, AttentionTab, ApplicationStatus } from '@provena/core'
+import type { CVContext, CVProjection, OpportunityUserDecision, AttentionTab, ApplicationStatus, JobBoardProvider, RawOpportunity } from '@provena/core'
 import { MarkdownResumeRenderer } from '@provena/markdown'
 import { HtmlResumeRenderer } from '@provena/html'
 import profile, { updatedAt } from './profile.js'
@@ -1508,6 +1513,47 @@ function cvContextFromBody(body: unknown): CVContext {
   }
 }
 
+const LLMS_TXT = `# Provena — Agent Discovery Manifest (/llms.txt)
+> Traditional job platforms optimize for engagement. Provena optimizes for preserved attention ("Helping to look less").
+> Deterministic, zero-LLM assessment (Protocol v1) over a canonical plain-YAML professional identity.
+
+## Quick Context (One-Shot JSON for Agents)
+- GET /api/agent/context
+  Returns canonical identity summary, Career Compass readiness/strengths/gaps, active observation sources count, and endpoint index.
+
+## Deterministic Evaluation (Protocol v1)
+- POST /api/evaluate
+  Body: { "jd": "<job description text>" }
+  Returns: verdict, assessment (recommendation, rationale, confidence), professionalFit, personalFit, recognitionCoverage, demonstrated (causal evidence chain), gaps.
+- POST /api/evaluate-url
+  Body: { "url": "<public job posting URL>" }
+  Fetches via SSRF-guarded extractor (JSON-LD JobPosting + OpenGraph + clean HTML) and runs Protocol v1.
+
+## Multi-Provider Source Connectivity (Greenhouse, Ashby, Lever)
+- GET /api/sources
+  Lists connected observation sources across Greenhouse, Ashby, and Lever.
+- POST /api/opportunities/ingest
+  Body: { "url": "https://jobs.ashbyhq.com/anthropic" } OR { "boardToken": "linear", "provider": "lever" } OR { "boardToken": "stripe" }
+  Auto-detects provider (greenhouse | ashby | lever) from URL or prefix ("ashby:anthropic", "lever:linear", "greenhouse:stripe"), fetches all postings, evaluates deterministically, and reconciles market memory.
+
+## Agent-Assisted Single-Item Ingestion
+- POST /api/opportunities/ingest-item
+  Body: { "title": "Staff Engineer", "company": "Acme", "url": "https://...", "description": "...", "location": "Remote", "source": "manual" }
+  For agents browsing LinkedIn, Workday, or recruiter emails: evaluates immediately under Protocol v1, persists into the Attention Inbox, and returns the deterministic verdict and causal trace.
+
+## Attention Inbox & Triage
+- GET /api/opportunities?tab=needs-attention|worth-considering|unresolved|decided&limit=30&bookmark=<cursor>
+- POST /api/opportunities/decision   Body: { "id": "<oppId>", "decision": "new|seen|interested|dismissed" }
+- POST /api/opportunities/decide     Body: { "id": "<oppId>", "url": "<url>", "notes": "<Role · Company>" }
+
+## Applications & Projections
+- GET /api/applications
+- POST /api/applications             Body: { "platform": "greenhouse|ashby|lever|linkedin|workday|company-site|other", "url": "...", "notes": "..." }
+- POST /api/applications/update      Body: { "id": "<appId>", "status": "...", "nextAction": "...", "nextActionDue": "YYYY-MM-DD" }
+- POST /api/applications/delete      Body: { "id": "<appId>" }
+- POST /api/cv/preview               Body: { "targetRole": "...", "audience": "hiring-manager|recruiter", "emphasize": [...] }
+`
+
 function htmlPageResponse(request: Request, html: string): Response {
   const headers = {
     'Content-Type': 'text/html; charset=utf-8',
@@ -1520,6 +1566,15 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     const isRead = request.method === 'GET' || request.method === 'HEAD'
+
+    if (isRead && url.pathname === '/llms.txt') {
+      return new Response(request.method === 'HEAD' ? null : LLMS_TXT, {
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      })
+    }
 
     if (isRead && url.pathname === '/') {
       return htmlPageResponse(request, PAGE)
@@ -1736,10 +1791,20 @@ async function getMergedSources(env: Env): Promise<ObservationSourceItem[]> {
   return Array.from(map.values())
 }
 
-async function registerObservedSource(env: Env, token: string, count: number): Promise<void> {
+async function registerObservedSource(
+  env: Env,
+  token: string,
+  count: number,
+  provider: JobBoardProvider = 'greenhouse',
+): Promise<void> {
   const tokenClean = token.toLowerCase().trim()
   const name = tokenClean.charAt(0).toUpperCase() + tokenClean.slice(1) + ' Careers'
-  const url = `https://boards.greenhouse.io/${tokenClean}`
+  const providerLabel = provider === 'ashby' ? 'Ashby' : provider === 'lever' ? 'Lever' : 'Greenhouse'
+  const url = provider === 'ashby'
+    ? `https://jobs.ashbyhq.com/${tokenClean}`
+    : provider === 'lever'
+      ? `https://jobs.lever.co/${tokenClean}`
+      : `https://boards.greenhouse.io/${tokenClean}`
 
   if (env.DATABASE_URL) {
     try {
@@ -1750,7 +1815,7 @@ async function registerObservedSource(env: Env, token: string, count: number): P
           id: tokenClean,
           profileId: 'valentin',
           name,
-          provider: 'Greenhouse',
+          provider: providerLabel,
           url,
           status: 'Watching',
           jobsObserved: count,
@@ -1763,7 +1828,7 @@ async function registerObservedSource(env: Env, token: string, count: number): P
 
   const newSource: ObservationSourceItem = {
     name,
-    provider: 'Greenhouse',
+    provider: providerLabel,
     token: tokenClean,
     url,
     status: 'Watching',
@@ -1785,6 +1850,52 @@ async function registerObservedSource(env: Env, token: string, count: number): P
     } catch {}
   }
 }
+
+    if (request.method === 'GET' && url.pathname === '/api/agent/context') {
+      const sources = await getMergedSources(env)
+      const compass = computeCareerCompass(profile)
+      const narrated = narrateCompass(compass, TIMELINE)
+      return new Response(JSON.stringify({
+        product: {
+          name: 'Provena',
+          promise: 'Helping to look less.',
+          protocol: 'Protocol v1 (deterministic, zero-LLM)',
+          llmsTxt: '/llms.txt',
+        },
+        identity: {
+          name: profile.identity.person.name,
+          title: TIMELINE.title,
+          location: profile.identity.person.location,
+          availability: profile.identity.person.availability,
+          updatedAt,
+          experienceCount: profile.identity.experienceIds.length,
+        },
+        compass: {
+          readiness: compass.readiness,
+          status: narrated.status,
+          headline: narrated.headline,
+          strengths: narrated.strengths,
+          gap: narrated.gapLabel,
+          nextStep: narrated.nextStep,
+        },
+        sources: {
+          count: sources.length,
+          supportedProviders: ['greenhouse', 'ashby', 'lever'],
+          items: sources,
+        },
+        endpoints: {
+          evaluateText: 'POST /api/evaluate',
+          evaluateUrl: 'POST /api/evaluate-url',
+          ingestBoard: 'POST /api/opportunities/ingest',
+          ingestItem: 'POST /api/opportunities/ingest-item',
+          inbox: 'GET /api/opportunities?tab=needs-attention',
+          applications: 'GET /api/applications',
+          cvPreview: 'POST /api/cv/preview',
+        },
+      }), {
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
 
 const SOURCES_PAGE = `<!DOCTYPE html>
 <html lang="en">
@@ -1970,8 +2081,8 @@ ${renderAppShell(
   '<div class="pass-seg"><div class="pass-label">Observed Roles</div><div class="pass-val" id="src-total-jobs">–</div><div class="pass-sub">Total listings (active evaluated in Inbox)</div></div>' +
   '</div>' +
   '<form class="sync-bar" onsubmit="event.preventDefault(); addAndSyncSource();">' +
-  '<input id="newBoardToken" type="text" aria-label="Greenhouse career page URL or board token" placeholder="Add Greenhouse board URL or token (e.g. https://boards.greenhouse.io/openai)">' +
-  '<button id="connect-source-btn" type="submit" class="btn-primary" style="width:auto;margin:0;">+ Connect Greenhouse</button>' +
+  '<input id="newBoardToken" type="text" aria-label="Career page URL or board token (Greenhouse, Ashby, or Lever)" placeholder="Career page URL (Greenhouse, Ashby, or Lever — e.g. https://jobs.ashbyhq.com/anthropic)">' +
+  '<button id="connect-source-btn" type="submit" class="btn-primary" style="width:auto;margin:0;">+ Connect Source</button>' +
   '</form>' +
   '<div id="sources-status" class="sources-status" role="status" aria-live="polite"></div>' +
   '<div class="sources-ledger" id="sources-list">' +
@@ -2006,18 +2117,14 @@ async function loadSources() {
       '<th>Source</th><th>Provider</th><th>Status</th><th>Observed</th><th style="text-align:right;">Action</th>' +
       '</tr></thead><tbody>' +
       data.sources.map(s => {
-        const isGreenhouse = String(s.provider || '').toLowerCase() === 'greenhouse'
+        const prov = String(s.provider || 'greenhouse').toLowerCase()
         const num = parseJobCount(s.jobsObserved)
         return '<tr>' +
           '<td><span class="source-name">' + esc(s.name) + '</span><div class="source-url"><a href="' + esc(s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(s.url || s.token) + '</a></div></td>' +
           '<td data-label="Provider"><span class="source-provider">' + esc(s.provider) + '</span></td>' +
           '<td data-label="Status"><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
           '<td data-label="Observed" class="source-num">' + num.toLocaleString() + '</td>' +
-          '<td style="text-align:right;">' +
-          (isGreenhouse
-            ? '<button type="button" class="btn-sync" onclick="syncSource(\\'' + esc(s.token) + '\\', this)">Sync</button>'
-            : '<span class="auto-badge">Auto-synced</span>') +
-          '</td>' +
+          '<td style="text-align:right;"><button type="button" class="btn-sync" onclick="syncSource(\\'' + esc(s.token) + '\\', \\'' + esc(prov) + '\\', this)">Sync</button></td>' +
           '</tr>'
       }).join('') +
       '</tbody></table>'
@@ -2026,19 +2133,19 @@ async function loadSources() {
   }
 }
 
-async function syncSource(token, btn) {
+async function syncSource(token, provider, btn) {
   const statusEl = document.getElementById('sources-status')
   if (btn) btn.disabled = true
-  statusEl.textContent = 'Syncing board "' + token + '"...'
+  statusEl.textContent = 'Syncing ' + (provider || 'greenhouse') + ' board "' + token + '"...'
   try {
     const res = await fetch('/api/opportunities/ingest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ boardToken: token }),
+      body: JSON.stringify({ boardToken: token, ...(provider ? { provider } : {}) }),
     })
     if (res.ok) {
       const data = await res.json()
-      statusEl.textContent = 'Sync complete for ' + token + ': ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
+      statusEl.textContent = 'Sync complete for ' + (data.provider || provider || 'board') + ':' + (data.boardToken || token) + ' — ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
       loadSources()
     } else {
       statusEl.textContent = 'Sync failed: ' + (await res.text())
@@ -2054,17 +2161,25 @@ async function addAndSyncSource() {
   const statusEl = document.getElementById('sources-status')
   const rawInput = input.value.trim()
   if (!rawInput) return
-  if (/ashbyhq\.com|lever\.co/i.test(rawInput)) {
-    statusEl.textContent = 'Instant web connect supports Greenhouse boards. Ashby and Lever sources are configured via the scheduled market-sync workflow.'
-    return
+  if (btn) btn.disabled = true
+  statusEl.textContent = 'Detecting provider and syncing "' + rawInput + '"...'
+  try {
+    const res = await fetch('/api/opportunities/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(/^https?:\/\//i.test(rawInput) ? { url: rawInput } : { boardToken: rawInput }),
+    })
+    if (res.ok) {
+      const data = await res.json()
+      statusEl.textContent = 'Connected ' + (data.provider || 'board') + ':' + data.boardToken + ' — ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
+      input.value = ''
+      loadSources()
+    } else {
+      statusEl.textContent = 'Connect failed: ' + (await res.text())
+    }
+  } finally {
+    if (btn) btn.disabled = false
   }
-  let token = rawInput
-  if (rawInput.includes('/')) {
-    const parts = rawInput.split('/').filter(Boolean)
-    token = parts[parts.length - 1] || rawInput
-  }
-  await syncSource(token, btn)
-  input.value = ''
 }
 
 loadSources()
@@ -3312,17 +3427,108 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    if (request.method === 'POST' && url.pathname === '/api/opportunities/ingest-item') {
+      try {
+        const body = (await request.json()) as {
+          title?: string
+          company?: string
+          url?: string
+          description?: string
+          location?: string
+          source?: RawOpportunity['source']
+        }
+        if (!body.title || !body.description || !body.url) {
+          return new Response(JSON.stringify({ error: 'Missing required fields: title, url, description' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        const now = new Date().toISOString()
+        const rawOpp: RawOpportunity = {
+          source: body.source || 'manual',
+          url: body.url,
+          title: body.title.trim(),
+          company: body.company?.trim() || undefined,
+          location: body.location?.trim() || undefined,
+          publishedAt: now,
+          description: body.description,
+        }
+        const composedK = composeKnowledge(...PROMOTED_OPERATIONAL_KNOWLEDGE)
+        const recognizer = new DeclarativeMarketRecognizer(composedK)
+        const marketModel = recognizer.extractMarketRequirements(rawOpp.description)
+        const resolved = resolveRequirements(marketModel, profile)
+        const suffList = resolved.map(evaluateSufficiency)
+        const profFit = projectProfessionalFit(suffList)
+        const prefAssessments = assessPreferences(rawOpp.description, profile.preferenceSet)
+        const persFit = projectPersonalFit(prefAssessments)
+        const recCov = computeRecognitionCoverage(rawOpp.description, marketModel)
+        const assessment = applyPolicy(profFit, persFit, recCov)
+        const legacyEv = evaluateOpportunity(rawOpp.description, profile)
+        const id = hashOpportunityKey(rawOpp)
+
+        let stored = false
+        if (env.PROVENA_KV) {
+          const repository = new KvOpportunityRepository(env.PROVENA_KV)
+          const existing = await repository.findById(id)
+          await repository.save({
+            id,
+            raw: rawOpp,
+            firstSeenAt: existing?.firstSeenAt ?? now,
+            lastSeenAt: now,
+            active: true,
+            evaluation: {
+              ...legacyEv,
+              rawOpportunity: rawOpp,
+              marketModel,
+              professionalFit: profFit,
+              personalFit: persFit,
+              recognitionCoverage: recCov,
+              assessment,
+            },
+            evaluatedAt: now,
+            knowledgeVersion: composedK.version,
+            userDecision: existing?.userDecision ?? 'new',
+            createdAt: existing?.createdAt ?? now,
+            updatedAt: now,
+          })
+          stored = true
+        }
+
+        return new Response(JSON.stringify({
+          id,
+          stored,
+          verdict: assessment.recommendation,
+          assessment,
+          professionalFit: profFit,
+          personalFit: persFit,
+          recognitionCoverage: recCov,
+          demonstrated: legacyEv.demonstrated,
+          gaps: legacyEv.gaps,
+        }), {
+          status: stored ? 201 : 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      } catch (e) {
+        return new Response(JSON.stringify({ error: e instanceof Error ? e.message : 'Invalid request' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+    }
+
     if (request.method === 'POST' && url.pathname === '/api/opportunities/ingest') {
       try {
-        const body = (await request.json()) as { boardToken?: string }
-        const boardToken = body.boardToken || 'stripe'
-        
-        // Greenhouse's public board API is a fixed, known-safe domain (unlike arbitrary
-        // user-submitted URLs), so a larger board can legitimately exceed the general
-        // SSRF-guard default cap without it being a resource-exhaustion risk.
-        const source = new GreenhousePublicSource(boardToken, { maxSizeBytes: 10 * 1024 * 1024 })
+        const body = (await request.json()) as { boardToken?: string; url?: string; provider?: JobBoardProvider }
+        const parsed = parseJobBoardInput(body.url || body.boardToken || 'stripe', body.provider)
+        const { boardToken, provider } = parsed
+
+        // Public ATS board APIs (Greenhouse, Ashby, Lever) are known-safe domains
+        // whose boards can legitimately exceed the general SSRF-guard 2MB default cap.
+        const source = provider === 'greenhouse'
+          ? new GreenhousePublicSource(boardToken, { maxSizeBytes: 10 * 1024 * 1024 })
+          : createBoardSource(provider, boardToken, { maxSizeBytes: 10 * 1024 * 1024 })
         const fetchedRawJobs = await source.fetchAllBoardJobs()
-        await registerObservedSource(env, boardToken, fetchedRawJobs.length)
+        await registerObservedSource(env, boardToken, fetchedRawJobs.length, provider)
 
         if (env.DATABASE_URL) {
           const sql = postgres(env.DATABASE_URL, { max: 1 })
@@ -3339,7 +3545,7 @@ window.addEventListener('DOMContentLoaded', () => {
               now: new Date().toISOString(),
               marketKnowledgeVersion: composedK.version,
               recognitionOrder: 100,
-              sourceType: 'greenhouse',
+              sourceType: provider,
               sourceBoardId: boardToken,
             })
 
@@ -3352,6 +3558,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
             if (!env.PROVENA_KV) {
               return new Response(JSON.stringify({
+                provider,
                 boardToken,
                 fetchedCount: fetchedRawJobs.length,
                 newlyAddedCount: ingestResult.newlyAddedPostings,
@@ -3368,6 +3575,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
         if (!env.PROVENA_KV) {
           return new Response(JSON.stringify({
+            provider,
             boardToken,
             fetchedCount: 0,
             newlyAddedCount: 0,
@@ -3385,7 +3593,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const { opportunities, newlyAddedCount } = reconcileBoardSync(
           existing,
           fetchedRawJobs,
-          raw => raw.source === 'greenhouse' && raw.company === boardToken,
+          raw => raw.source === provider && raw.company === boardToken,
           rawOpp => {
             const marketModel = recognizer.extractMarketRequirements(rawOpp.description)
             const resolved = resolveRequirements(marketModel, profile)
@@ -3419,6 +3627,7 @@ window.addEventListener('DOMContentLoaded', () => {
         await repository.saveMany(opportunities)
 
         return new Response(JSON.stringify({
+          provider,
           boardToken,
           fetchedCount: fetchedRawJobs.length,
           newlyAddedCount,
@@ -3428,7 +3637,7 @@ window.addEventListener('DOMContentLoaded', () => {
         })
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Ingestion failed'
-        const hint = message.includes('404') ? ` — no public Greenhouse board found for that token. Check the company's careers page for its board token (often visible in the URL as boards.greenhouse.io/{token}).` : ''
+        const hint = message.includes('404') ? ` — no public Greenhouse, Ashby, or Lever board found for that URL/token. Paste a full careers URL (boards.greenhouse.io/{token}, jobs.ashbyhq.com/{token}, jobs.lever.co/{token}) or pass provider + boardToken.` : ''
         return new Response(message + hint, { status: 400 })
       }
     }

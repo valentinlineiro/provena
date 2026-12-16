@@ -5,7 +5,25 @@ import { createInterface } from 'node:readline/promises'
 import { stdin as input, stdout as output } from 'node:process'
 import yaml from 'js-yaml'
 import { LinkedInImporter } from '@provena/linkedin-import'
-import { cvProjector, validate, formatValidationErrors, recruiterProjector, applicationKitProjector } from '@provena/core'
+import {
+  cvProjector,
+  validate,
+  formatValidationErrors,
+  recruiterProjector,
+  applicationKitProjector,
+  UrlOpportunitySource,
+  composeKnowledge,
+  PROMOTED_OPERATIONAL_KNOWLEDGE,
+  DeclarativeMarketRecognizer,
+  resolveRequirements,
+  evaluateSufficiency,
+  projectProfessionalFit,
+  assessPreferences,
+  projectPersonalFit,
+  computeRecognitionCoverage,
+  applyPolicy,
+  evaluateOpportunity,
+} from '@provena/core'
 import { jsonResumeProjector, jsonResumeRenderer } from '@provena/jsonresume'
 import { linkedInProjector, linkedInRenderer } from '@provena/linkedin'
 import { YamlWorkspaceLoader, YamlWorkspaceWriter, merge } from '@provena/yaml'
@@ -116,7 +134,8 @@ function help(stream: NodeJS.WriteStream = process.stdout): void {
 
 Usage:
   provena render <workspace> [options]
-  provena validate <workspace>
+  provena validate <workspace> [--json]
+  provena evaluate <workspace> (--jd <text> | --url <url>) [--json]
   provena init <workspace>
   provena add [<text>] [--workspace <path>]
   provena serve [--workspace <path>] [--port <number>]
@@ -127,6 +146,7 @@ Usage:
 Commands:
   render    Generate output from a workspace
   validate  Check workspace integrity
+  evaluate  Evaluate a job description or URL against a workspace (Protocol v1)
   init      Guided setup of a new workspace
   add       Capture something quickly
   serve     Start capture web interface
@@ -136,6 +156,7 @@ Commands:
 Options:
   --format <format>  Output format: ${formatsList()}
   --stdout           Write to stdout instead of file
+  --json             Machine-readable JSON output (for agents & scripts)
   --workspace <path> Target workspace (default: .)
   --help             Show this message
 `)
@@ -214,10 +235,80 @@ async function cmdRender(path: string, opts: { format: string; stdout: boolean }
   }
 }
 
-async function cmdValidate(path: string): Promise<void> {
+async function cmdValidate(path: string, opts: { json: boolean } = { json: false }): Promise<void> {
   const loader = new YamlWorkspaceLoader()
   await loader.load(path)
-  console.log('✓ Workspace is valid')
+  if (opts.json) {
+    console.log(JSON.stringify({ valid: true, workspace: path, errors: [] }))
+  } else {
+    console.log('✓ Workspace is valid')
+  }
+}
+
+async function cmdEvaluate(
+  path: string,
+  opts: { jd?: string; url?: string; json: boolean },
+): Promise<void> {
+  const loader = new YamlWorkspaceLoader()
+  const { profile } = await loader.load(path)
+
+  let description = opts.jd?.trim() ?? ''
+  let sourceMeta: { type: 'text' | 'url'; url?: string; title?: string; company?: string } = { type: 'text' }
+
+  if (opts.url) {
+    const raw = await new UrlOpportunitySource(opts.url).fetch()
+    description = raw.description
+    sourceMeta = {
+      type: 'url',
+      url: raw.url,
+      title: raw.title,
+      company: raw.company,
+    }
+  }
+
+  if (!description) {
+    throw new Error('Provide either --jd <text> or --url <url>.')
+  }
+
+  const composedK = composeKnowledge(...PROMOTED_OPERATIONAL_KNOWLEDGE)
+  const recognizer = new DeclarativeMarketRecognizer(composedK)
+  const marketModel = recognizer.extractMarketRequirements(description)
+  const resolved = resolveRequirements(marketModel, profile)
+  const suffList = resolved.map(evaluateSufficiency)
+  const professionalFit = projectProfessionalFit(suffList)
+  const prefAssessments = assessPreferences(description, profile.preferenceSet)
+  const personalFit = projectPersonalFit(prefAssessments)
+  const recognitionCoverage = computeRecognitionCoverage(description, marketModel)
+  const assessment = applyPolicy(professionalFit, personalFit, recognitionCoverage)
+  const legacyEv = evaluateOpportunity(description, profile)
+
+  const payload = {
+    workspace: path,
+    source: sourceMeta,
+    verdict: assessment.recommendation,
+    assessment,
+    professionalFit,
+    personalFit,
+    recognitionCoverage,
+    demonstrated: legacyEv.demonstrated,
+    gaps: legacyEv.gaps,
+    knowledgeVersion: composedK.version,
+  }
+
+  if (opts.json) {
+    console.log(JSON.stringify(payload))
+    return
+  }
+
+  console.log(`Verdict: ${payload.verdict}`)
+  console.log(`Professional fit: ${professionalFit.status}`)
+  console.log(`Personal fit: ${personalFit.status}`)
+  if (legacyEv.demonstrated.length > 0) {
+    console.log(`Demonstrated (${legacyEv.demonstrated.length}): ${legacyEv.demonstrated.map(d => d.capability ?? d.term ?? String(d)).slice(0, 6).join(', ')}`)
+  }
+  if (legacyEv.gaps.length > 0) {
+    console.log(`Gaps (${legacyEv.gaps.length}): ${legacyEv.gaps.map(g => typeof g === 'string' ? g : (g as any).term ?? String(g)).slice(0, 6).join(', ')}`)
+  }
 }
 
 async function cmdAdd(path: string, text?: string): Promise<void> {
@@ -313,15 +404,55 @@ if (command === 'render') {
     err(e instanceof Error ? e.message : String(e))
   }
 } else if (command === 'validate') {
-  const path = args[0]
-  if (!path || path === '--help') {
-    console.error('Usage: provena validate <workspace>')
+  const json = args.includes('--json')
+  const path = args.find(a => !a.startsWith('--'))
+  if (!path || args.includes('--help')) {
+    console.error('Usage: provena validate <workspace> [--json]')
     process.exit(1)
   }
   try {
-    await cmdValidate(path)
+    await cmdValidate(path, { json })
   } catch (e) {
-    err(e instanceof Error ? e.message : String(e))
+    const message = e instanceof Error ? e.message : String(e)
+    if (json) {
+      console.log(JSON.stringify({ valid: false, workspace: path, errors: [message] }))
+      process.exit(1)
+    }
+    err(message)
+  }
+} else if (command === 'evaluate') {
+  const json = args.includes('--json')
+  if (args.includes('--help')) {
+    console.log('Usage: provena evaluate <workspace> (--jd <text> | --url <url>) [--json]')
+    process.exit(0)
+  }
+  let path: string | undefined
+  let jd: string | undefined
+  let url: string | undefined
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!
+    if (arg === '--jd') jd = args[++i]
+    else if (arg === '--url') url = args[++i]
+    else if (arg === '--json') continue
+    else if (!arg.startsWith('--') && !path) path = arg
+  }
+  if (!path) {
+    const message = 'Missing workspace path. Usage: provena evaluate <workspace> (--jd <text> | --url <url>) [--json]'
+    if (json) {
+      console.log(JSON.stringify({ error: message }))
+      process.exit(1)
+    }
+    err(message)
+  }
+  try {
+    await cmdEvaluate(path, { jd, url, json })
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e)
+    if (json) {
+      console.log(JSON.stringify({ error: message }))
+      process.exit(1)
+    }
+    err(message)
   }
 } else if (command === 'init') {
   const path = args[0]
@@ -399,5 +530,5 @@ if (command === 'render') {
     err(`Unknown landing command: "${subcommand}". Available: review, accept`)
   }
 } else {
-  err(`Unknown command: "${command}"`, 'Available commands: render, validate, init, landing, add, serve, demo, import')
+  err(`Unknown command: "${command}"`, 'Available commands: render, validate, evaluate, init, landing, add, serve, demo, import')
 }

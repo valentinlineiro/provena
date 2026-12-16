@@ -171,15 +171,19 @@ export function extractJobFromHtml(url: string, html: string): RawOpportunity {
             : (parsed && (parsed['@type'] === 'JobPosting' || parsed['@type']?.includes?.('JobPosting')) ? parsed : (parsed['@graph'] ? parsed['@graph'].find((i: any) => i['@type'] === 'JobPosting') : null))
 
           if (item && item.title && (item.description || item.responsibilities)) {
-            const rawDesc = item.description || item.responsibilities || ''
+            const rawDesc = decodeHtmlEntities(String(item.description || item.responsibilities || ''))
             const cleanDesc = stripHtmlTags(rawDesc)
+            const locObj = Array.isArray(item.jobLocation) ? item.jobLocation[0] : item.jobLocation
+            const location = typeof locObj === 'string'
+              ? locObj
+              : locObj?.address?.addressLocality || locObj?.address?.addressRegion || (item.jobLocationType === 'TELECOMMUTE' ? 'Remote' : undefined)
             return {
-              externalId: item.identifier?.value || item.jobImmediateStart || undefined,
+              externalId: item.identifier?.value || undefined,
               source: 'url-fetch',
               url,
-              title: item.title.trim(),
+              title: decodeHtmlEntities(String(item.title)).trim(),
               company: typeof item.hiringOrganization === 'string' ? item.hiringOrganization : item.hiringOrganization?.name || undefined,
-              location: typeof item.jobLocation === 'string' ? item.jobLocation : item.jobLocation?.address?.addressLocality || item.jobLocation?.address?.addressRegion || undefined,
+              location,
               publishedAt: item.datePosted || undefined,
               description: cleanDesc,
             }
@@ -331,6 +335,213 @@ export class GreenhousePublicSource implements OpportunitySource {
       description: stripHtmlTags(job.content || ''),
     }))
   }
+}
+
+// ---- AshbyPublicSource Concrete Class --------------------------------------
+
+export interface AshbyJobItem {
+  id: string
+  title: string
+  location?: string
+  department?: string
+  team?: string
+  jobUrl?: string
+  applyUrl?: string
+  publishedAt?: string
+  descriptionHtml?: string
+  descriptionPlain?: string
+}
+
+export class AshbyPublicSource implements OpportunitySource {
+  private readonly boardToken: string
+  private readonly options: SafeFetchOptions
+
+  constructor(boardToken: string, options: SafeFetchOptions = {}) {
+    this.boardToken = boardToken
+    this.options = options
+  }
+
+  async fetch(input: OpportunitySourceInput): Promise<RawOpportunity> {
+    const all = await this.fetchAllBoardJobs()
+    const match = all.find(j => j.externalId === input.url || j.url === input.url)
+    if (!match) {
+      throw new Error(`Ashby job not found in board "${this.boardToken}": ${input.url}`)
+    }
+    return match
+  }
+
+  async fetchAllBoardJobs(): Promise<RawOpportunity[]> {
+    const listUrl = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(this.boardToken)}?includeCompensation=true`
+    const { html } = await fetchSafeContent(listUrl, this.options)
+    const data = JSON.parse(html) as { jobs?: AshbyJobItem[] }
+
+    if (!data.jobs || !Array.isArray(data.jobs)) {
+      return []
+    }
+
+    return data.jobs.map(job => ({
+      externalId: String(job.id),
+      source: 'ashby' as const,
+      url: job.jobUrl || job.applyUrl || `https://jobs.ashbyhq.com/${this.boardToken}/${job.id}`,
+      title: job.title,
+      company: this.boardToken,
+      location: job.location || undefined,
+      publishedAt: job.publishedAt || undefined,
+      description: job.descriptionPlain || stripHtmlTags(decodeHtmlEntities(job.descriptionHtml || '')),
+    }))
+  }
+}
+
+// ---- LeverPublicSource Concrete Class --------------------------------------
+
+export interface LeverJobItem {
+  id: string
+  text: string
+  hostedUrl?: string
+  applyUrl?: string
+  createdAt?: number
+  categories?: {
+    location?: string
+    department?: string
+    team?: string
+    commitment?: string
+  }
+  description?: string
+  descriptionPlain?: string
+  lists?: Array<{ text?: string; content?: string }>
+  additional?: string
+  additionalPlain?: string
+}
+
+export class LeverPublicSource implements OpportunitySource {
+  private readonly boardToken: string
+  private readonly options: SafeFetchOptions
+
+  constructor(boardToken: string, options: SafeFetchOptions = {}) {
+    this.boardToken = boardToken
+    this.options = options
+  }
+
+  async fetch(input: OpportunitySourceInput): Promise<RawOpportunity> {
+    const url = input.url.includes('api.lever.co')
+      ? input.url
+      : `https://api.lever.co/v0/postings/${encodeURIComponent(this.boardToken)}/${encodeURIComponent(input.url)}?mode=json`
+    const { html } = await fetchSafeContent(url, this.options)
+    const job = JSON.parse(html) as LeverJobItem
+    return this.mapJob(job)
+  }
+
+  async fetchAllBoardJobs(): Promise<RawOpportunity[]> {
+    const listUrl = `https://api.lever.co/v0/postings/${encodeURIComponent(this.boardToken)}?mode=json`
+    const { html } = await fetchSafeContent(listUrl, this.options)
+    const data = JSON.parse(html) as LeverJobItem[]
+
+    if (!Array.isArray(data)) {
+      return []
+    }
+
+    return data.map(job => this.mapJob(job))
+  }
+
+  private mapJob(job: LeverJobItem): RawOpportunity {
+    const parts: string[] = []
+    const main = job.descriptionPlain || stripHtmlTags(decodeHtmlEntities(job.description || ''))
+    if (main) parts.push(main)
+    if (Array.isArray(job.lists)) {
+      for (const l of job.lists) {
+        const section = [l.text, stripHtmlTags(decodeHtmlEntities(l.content || ''))].filter(Boolean).join('\n')
+        if (section) parts.push(section)
+      }
+    }
+    const extra = job.additionalPlain || stripHtmlTags(decodeHtmlEntities(job.additional || ''))
+    if (extra) parts.push(extra)
+
+    return {
+      externalId: String(job.id),
+      source: 'lever' as const,
+      url: job.hostedUrl || job.applyUrl || `https://jobs.lever.co/${this.boardToken}/${job.id}`,
+      title: job.text,
+      company: this.boardToken,
+      location: job.categories?.location || undefined,
+      publishedAt: typeof job.createdAt === 'number' ? new Date(job.createdAt).toISOString() : undefined,
+      description: parts.join('\n\n').trim(),
+    }
+  }
+}
+
+// ---- Multi-Provider Board Detection & Factory ------------------------------
+
+export type JobBoardProvider = 'greenhouse' | 'ashby' | 'lever'
+
+export interface ParsedJobBoard {
+  readonly provider: JobBoardProvider
+  readonly boardToken: string
+  readonly canonicalUrl: string
+}
+
+export function parseJobBoardInput(rawInput: string, explicitProvider?: JobBoardProvider): ParsedJobBoard {
+  const trimmed = rawInput.trim()
+  if (!trimmed) {
+    throw new Error('Board URL or token is required')
+  }
+
+  // Explicit prefix shorthand: "ashby:anthropic", "lever:linear", "greenhouse:stripe"
+  const prefixMatch = trimmed.match(/^(greenhouse|ashby|lever):([a-zA-Z0-9._-]+)$/i)
+  if (prefixMatch && prefixMatch[1] && prefixMatch[2]) {
+    const provider = (explicitProvider ?? prefixMatch[1].toLowerCase()) as JobBoardProvider
+    return buildParsedBoard(provider, prefixMatch[2])
+  }
+
+  // URL detection
+  if (/^https?:\/\//i.test(trimmed)) {
+    const parsed = new URL(trimmed)
+    const host = parsed.hostname.toLowerCase()
+    const segments = parsed.pathname.split('/').filter(Boolean)
+    if (host.includes('ashbyhq.com')) {
+      const token = segments[0]
+      if (!token) throw new Error(`Could not extract Ashby board token from URL: ${trimmed}`)
+      return buildParsedBoard(explicitProvider ?? 'ashby', token)
+    }
+    if (host.includes('lever.co')) {
+      const token = host.startsWith('api.') ? segments[2] : segments[0]
+      if (!token) throw new Error(`Could not extract Lever board token from URL: ${trimmed}`)
+      return buildParsedBoard(explicitProvider ?? 'lever', token)
+    }
+    if (host.includes('greenhouse.io')) {
+      const token = host.includes('boards-api') ? segments[2] : segments[0]
+      if (!token) throw new Error(`Could not extract Greenhouse board token from URL: ${trimmed}`)
+      return buildParsedBoard(explicitProvider ?? 'greenhouse', token)
+    }
+    const fallbackToken = segments[segments.length - 1]
+    if (!fallbackToken) throw new Error(`Could not extract board token from URL: ${trimmed}`)
+    return buildParsedBoard(explicitProvider ?? 'greenhouse', fallbackToken)
+  }
+
+  return buildParsedBoard(explicitProvider ?? 'greenhouse', trimmed)
+}
+
+function buildParsedBoard(provider: JobBoardProvider, boardToken: string): ParsedJobBoard {
+  const clean = boardToken.trim()
+  const canonicalUrl = provider === 'ashby'
+    ? `https://jobs.ashbyhq.com/${clean}`
+    : provider === 'lever'
+      ? `https://jobs.lever.co/${clean}`
+      : `https://boards.greenhouse.io/${clean}`
+  return { provider, boardToken: clean, canonicalUrl }
+}
+
+export interface BoardOpportunitySource extends OpportunitySource {
+  fetchAllBoardJobs(): Promise<RawOpportunity[]>
+}
+
+export function createBoardSource(
+  provider: JobBoardProvider,
+  boardToken: string,
+  options: SafeFetchOptions = {},
+): BoardOpportunitySource {
+  if (provider === 'ashby') return new AshbyPublicSource(boardToken, options)
+  if (provider === 'lever') return new LeverPublicSource(boardToken, options)
+  return new GreenhousePublicSource(boardToken, options)
 }
 
 // ---- OpportunityRepository (Durable Opportunity Memory) --------------------

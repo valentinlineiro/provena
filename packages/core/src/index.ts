@@ -81,8 +81,8 @@ export { PROMOTED_OPERATIONAL_KNOWLEDGE } from './promoted-knowledge.js'
 export type { OpportunityAssessmentRecord } from './opportunity-assessment-materialization.js'
 export { deriveOpportunityDedupeKey, assessOpportunityDescription } from './opportunity-assessment-materialization.js'
 
-export type { RawOpportunity, OpportunitySourceInput, OpportunitySource, SafeFetchOptions, StoredOpportunity, OpportunityUserDecision, GreenhouseJobItem, OpportunityRepository } from './opportunity-source.js'
-export { validateSafeUrl, fetchSafeContent, extractJobFromHtml, UrlOpportunitySource, GreenhousePublicSource, hashOpportunityKey, MemoryOpportunityRepository, reconcileBoardSync } from './opportunity-source.js'
+export type { RawOpportunity, OpportunitySourceInput, OpportunitySource, SafeFetchOptions, StoredOpportunity, OpportunityUserDecision, GreenhouseJobItem, AshbyJobItem, LeverJobItem, JobBoardProvider, ParsedJobBoard, BoardOpportunitySource, OpportunityRepository } from './opportunity-source.js'
+export { validateSafeUrl, fetchSafeContent, extractJobFromHtml, UrlOpportunitySource, GreenhousePublicSource, AshbyPublicSource, LeverPublicSource, parseJobBoardInput, createBoardSource, hashOpportunityKey, MemoryOpportunityRepository, reconcileBoardSync } from './opportunity-source.js'
 
 // ── O2.1: PreferenceSet & Retrieval Port ────────────────────────────────────
 export type {

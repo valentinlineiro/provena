@@ -3528,7 +3528,7 @@ window.addEventListener('DOMContentLoaded', () => {
         await registerObservedSource(env, boardToken, fetchedRawJobs.length, provider)
 
         if (env.DATABASE_URL) {
-          const sql = postgres(env.DATABASE_URL, { max: 1 })
+          const sql = postgres(env.DATABASE_URL, { max: 5 })
           try {
             const oppRepo = new PostgresMarketOpportunityRepository(sql)
             const postRepo = new PostgresMarketPostingRepository(sql)
@@ -3548,19 +3548,24 @@ window.addEventListener('DOMContentLoaded', () => {
             } as DeclarativeMarketRecognizer
 
             const engine = new MarketIngestionEngine(oppRepo, postRepo, modelStore, cachedRecognizer)
+            const nowIso = new Date().toISOString()
             const ingestResult = await engine.ingest(fetchedRawJobs, {
-              now: new Date().toISOString(),
+              now: nowIso,
               marketKnowledgeVersion: composedK.version,
               recognitionOrder: 100,
               sourceType: provider,
               sourceBoardId: boardToken,
             })
 
-            for (const rawOpp of fetchedRawJobs) {
-              const externalId = rawOpp.externalId ?? rawOpp.url
-              const oppDedupeKey = deriveOpportunityDedupeKey(rawOpp.company, boardToken, externalId)
-              const record = assessOpportunityDescription(oppDedupeKey, rawOpp.description, profile, cachedRecognizer, new Date().toISOString())
-              await assessmentRepo.saveAssessment(record)
+            const ASSESS_CONCURRENCY = 10
+            for (let i = 0; i < fetchedRawJobs.length; i += ASSESS_CONCURRENCY) {
+              const batch = fetchedRawJobs.slice(i, i + ASSESS_CONCURRENCY)
+              await Promise.all(batch.map(async (rawOpp) => {
+                const externalId = rawOpp.externalId ?? rawOpp.url
+                const oppDedupeKey = deriveOpportunityDedupeKey(rawOpp.company, boardToken, externalId)
+                const record = assessOpportunityDescription(oppDedupeKey, rawOpp.description, profile, cachedRecognizer, nowIso)
+                await assessmentRepo.saveAssessment(record)
+              }))
             }
 
             return new Response(JSON.stringify({

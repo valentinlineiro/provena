@@ -151,6 +151,7 @@ export function parseWorkModeConstraint(jd: string): WorkModeConstraint | null {
     /\b(?:hybrid|on-?site)\b.*(?:\/|\bor\b).*\bremote\b/i.test(s) ||
     /\bremote\b.*(?:\/|\bor\b).*\b(?:hybrid|on-?site)\b/i.test(s) ||
     /\bremote (?:from|opportunity|working options)\b/i.test(s) ||
+    /^location:\s*.*\bremote\b/i.test(s) ||
     /^\s*remote\s*$/i.test(s)
   )
 
@@ -747,6 +748,7 @@ export function projectProfessionalFit(
 export type PreferenceDimension =
   | 'compensation'
   | 'work-mode'
+  | 'geography'
   | 'vacation'
   | 'summer-hours'
   | 'schedule'
@@ -848,6 +850,53 @@ export function assessPreferences(
           ? `JD offers full remote: "${parsed.rawText}"`
           : `JD requires ${parsed.mode} (${parsed.rawText}); candidate requires remote`,
       })
+    }
+  }
+
+  // ── Geography ─────────────────────────────────────────────────────────────
+  const geoTargets = prefs?.targets.geographies
+  if (geoTargets && geoTargets.length > 0) {
+    const locationLine = jd.split(/\n+/).map(l => l.trim()).find(l => /^location:/i.test(l))
+    const geoSource = locationLine ? locationLine.replace(/^location:\s*/i, '') : ''
+
+    if (!geoSource) {
+      assessments.push({
+        dimension: 'geography',
+        status: 'unknown',
+        eligibilityViolation: false,
+        detail: 'JD does not state a structured location; not penalising',
+      })
+    } else {
+      const wantsEurope = geoTargets.some(g =>
+        g.continent?.toLowerCase() === 'europe' ||
+        g.country?.toUpperCase() === 'ES'
+      )
+      const isGlobal = /\b(global|worldwide|anywhere|all regions)\b/i.test(geoSource)
+      const hasEurope = /\b(europe|emea|eu|spain|españa|madrid|barcelona|uk|united kingdom|london|germany|berlin|france|paris|netherlands|amsterdam|portugal|ireland|dublin|poland|sweden|cet)\b/i.test(geoSource)
+      const hasNonEuropeOnly = /\b(amer|americas|north america|us|usa|united states|canada|latam|apac|asia|australia|san francisco|new york|seattle|austin|boston|chicago|california)\b/i.test(geoSource)
+
+      if (isGlobal || (wantsEurope && hasEurope)) {
+        assessments.push({
+          dimension: 'geography',
+          status: 'preferred',
+          eligibilityViolation: false,
+          detail: `Location "${geoSource}" matches target geography`,
+        })
+      } else if (wantsEurope && hasNonEuropeOnly) {
+        assessments.push({
+          dimension: 'geography',
+          status: 'undesirable',
+          eligibilityViolation: true,
+          detail: `Location "${geoSource}" is outside target geography (Europe)`,
+        })
+      } else {
+        assessments.push({
+          dimension: 'geography',
+          status: 'unknown',
+          eligibilityViolation: false,
+          detail: `Location "${geoSource}" could not be resolved against target geography`,
+        })
+      }
     }
   }
 

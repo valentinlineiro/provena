@@ -159,6 +159,7 @@ ${APP_SHELL_CSS}
 ${renderAppShell(
   'applications',
   '<div class="page-header">' +
+  '<a class="sub-back" href="/applications">← Applications</a>' +
   '<h1>Application Kit</h1>' +
   '<p class="subtitle">Copy-paste values for application forms, derived from your canonical Identity.</p>' +
   '</div>',
@@ -170,34 +171,48 @@ ${renderAppShell(
   '<div class="pass-seg"><div class="pass-label">Experience</div><div class="pass-val">' + esc(String(kit.totalYearsExperience)) + ' yrs</div><div class="pass-sub">' + esc(kit.location) + '</div></div>' +
   '</div>' +
   '<div class="kit-toolbar">' +
-  '<a class="kit-back" href="/applications">← Applications</a>' +
+  '<span style="font-size:0.8125rem;color:var(--c-text-faint);">Click any field to copy to clipboard</span>' +
   '<button class="kit-copy" id="copy-all" type="button" aria-label="Copy all application kit fields">Copy all</button>' +
   '</div>' +
   kitGroups.map((g) =>
     '<section class="kit-group"><h2 class="kit-group-title">' + esc(g.title) + '</h2>' +
     '<div class="kit-panel">' + g.fields.map(([label, value]) => kitField(label, value)).join('') + '</div></section>'
   ).join('') +
+  '<div id="kit-toast" class="toast-bar" role="status" aria-live="polite" style="display:none;"></div>' +
   '</div>'
 )}
 <script>
+let kitToastTimer = null
+function showKitToast(msg) {
+  const el = document.getElementById('kit-toast')
+  if (!el) return
+  clearTimeout(kitToastTimer)
+  el.textContent = msg
+  el.style.display = 'flex'
+  kitToastTimer = setTimeout(() => { el.style.display = 'none' }, 2200)
+}
 document.addEventListener('click', async (e) => {
   const btn = e.target && e.target.closest && e.target.closest('.kit-copy')
   if (!btn) return
   const errEl = document.getElementById('kit-error')
   if (errEl) errEl.style.display = 'none'
   let text
+  let fieldName = 'all fields'
   if (btn.id === 'copy-all') {
     text = Array.from(document.querySelectorAll('.kit-field')).map((f) =>
       f.querySelector('.kit-label').textContent + ': ' + f.querySelector('.kit-value').textContent
     ).join('\\n')
   } else {
     text = btn.previousElementSibling.textContent
+    const lbl = btn.parentElement && btn.parentElement.querySelector('.kit-label')
+    if (lbl) fieldName = lbl.textContent
   }
   try {
     await navigator.clipboard.writeText(text)
     const old = btn.textContent
     btn.textContent = 'Copied'
     btn.classList.add('copied')
+    showKitToast('Copied ' + fieldName + ' to clipboard')
     setTimeout(() => { btn.textContent = old; btn.classList.remove('copied') }, 1200)
   } catch {
     if (errEl) {
@@ -365,6 +380,8 @@ ${APP_SHELL_CSS}
   cursor: pointer;
 }
 .btn-del:hover { color: var(--c-danger); border-color: var(--c-danger-border); background: var(--c-danger-bg); }
+.btn-del.confirming { color: var(--c-danger); border-color: var(--c-danger-border); background: var(--c-danger-bg); font-weight: 600; }
+.del-group { display: inline-flex; gap: 0.375rem; align-items: center; }
 .empty {
   padding: 3rem 1.5rem;
   text-align: center;
@@ -380,8 +397,17 @@ ${APP_SHELL_CSS}
   .app-table, .app-table tbody, .app-table tr, .app-table td { display: block; width: 100%; }
   .app-table tr { padding: 0.875rem 1rem; border-bottom: 1px solid var(--c-border); }
   .app-table tr:last-child { border-bottom: none; }
-  .app-table td { padding: 0.3rem 0; border-bottom: none; }
+  .app-table td { padding: 0.35rem 0; border-bottom: none; }
+  .app-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--c-text-faint);
+    margin-bottom: 0.2rem;
+  }
   .app-table select, .app-table input, .btn-del { width: 100%; min-height: 44px; }
+  .del-group { display: flex; width: 100%; }
 }
 </style>
 </head>
@@ -415,8 +441,13 @@ ${renderAppShell(
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 }
+function humanLabel(s) {
+  return String(s || '').replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())
+}
 let STATUSES = []
 let appToastTimer = null
+let pendingDeleteId = null
+let lastData = null
 function showAppError(msg) {
   const el = document.getElementById('app-error')
   if (!el) return
@@ -440,7 +471,8 @@ async function load() {
     const data = await res.json()
     STATUSES = data.statuses || []
     const sel = document.getElementById('platform-select')
-    sel.innerHTML = (data.platforms || []).map((p) => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('')
+    sel.innerHTML = (data.platforms || []).map((p) => '<option value="' + esc(p) + '">' + esc(humanLabel(p)) + '</option>').join('')
+    lastData = data
     render(data)
   } catch (err) {
     document.getElementById('sum-active').textContent = '0'
@@ -478,8 +510,9 @@ function render(data) {
     '<th>Application</th><th>Status</th><th>Next action</th><th>Due</th><th>Applied</th><th></th>' +
     '</tr></thead><tbody>' +
     data.applications.map((a) => {
-      const titleText = a.notes || a.platform
-      const subText = a.notes ? a.platform : ''
+      const titleText = a.notes || humanLabel(a.platform)
+      const subText = a.notes ? humanLabel(a.platform) : ''
+      const isConfirm = pendingDeleteId === a.id
       return '<tr' + (stale.has(a.id) ? ' class="stale"' : '') + '>' +
         '<td class="platform-cell">' + (a.url
           ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(titleText) + '</a>'
@@ -487,18 +520,29 @@ function render(data) {
         (stale.has(a.id) ? '<span class="stale-tag">STALE</span>' : '') +
         (subText ? '<span class="app-sub">' + esc(subText) + '</span>' : '') +
         '</td>' +
-        '<td><select aria-label="Status" onchange="updateApplication(\\'' + esc(a.id) + '\\', {status: this.value})">' +
-        STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === a.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') +
+        '<td data-label="Status"><select aria-label="Status" onchange="updateApplication(\\'' + esc(a.id) + '\\', {status: this.value})">' +
+        STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === a.status ? ' selected' : '') + '>' + esc(humanLabel(s)) + '</option>').join('') +
         '</select></td>' +
-        '<td><input class="action" aria-label="Next action" value="' + esc(a.nextAction) + '" placeholder="Add next step..." ' +
+        '<td data-label="Next action"><input class="action" aria-label="Next action" value="' + esc(a.nextAction) + '" placeholder="Add next step..." ' +
         'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextAction: this.value})"></td>' +
-        '<td><input type="date" aria-label="Due date" value="' + esc(a.nextActionDue) + '" ' +
+        '<td data-label="Due"><input type="date" aria-label="Due date" value="' + esc(a.nextActionDue) + '" ' +
         'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextActionDue: this.value})"></td>' +
-        '<td class="date-cell">' + esc(a.appliedAt ? String(a.appliedAt).slice(0, 10) : '—') + '</td>' +
-        '<td><button type="button" class="btn-del" aria-label="Remove application" onclick="deleteApplication(\\'' + esc(a.id) + '\\')">Remove</button></td>' +
+        '<td data-label="Applied" class="date-cell">' + esc(a.appliedAt ? String(a.appliedAt).slice(0, 10) : '—') + '</td>' +
+        '<td>' + (isConfirm
+          ? '<div class="del-group"><button type="button" class="btn-del confirming" onclick="deleteApplication(\\'' + esc(a.id) + '\\')">Confirm?</button><button type="button" class="btn-del" onclick="cancelDelete()">Cancel</button></div>'
+          : '<button type="button" class="btn-del" aria-label="Remove application" onclick="requestDelete(\\'' + esc(a.id) + '\\')">Remove</button>') +
+        '</td>' +
         '</tr>'
     }).join('') +
     '</tbody></table></div>'
+}
+function requestDelete(id) {
+  pendingDeleteId = id
+  if (lastData) render(lastData)
+}
+function cancelDelete() {
+  pendingDeleteId = null
+  if (lastData) render(lastData)
 }
 async function updateApplication(id, patch) {
   showAppError('')
@@ -517,6 +561,7 @@ async function updateApplication(id, patch) {
 }
 async function deleteApplication(id) {
   showAppError('')
+  pendingDeleteId = null
   try {
     const res = await fetch('/api/applications/delete', {
       method: 'POST',
@@ -534,14 +579,24 @@ async function addApplication(e) {
   e.preventDefault()
   showAppError('')
   const form = e.target
+  const urlVal = form.url.value.trim()
+  const notesVal = form.notes.value.trim()
+  if (!urlVal && !notesVal) {
+    showAppError('Add a role/company note or a job post URL before submitting.')
+    form.notes.focus()
+    return false
+  }
+  const btn = form.querySelector('button[type="submit"]')
+  const origText = btn ? btn.textContent : ''
+  if (btn) { btn.disabled = true; btn.textContent = 'Adding…' }
   try {
     const res = await fetch('/api/applications', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         platform: form.platform.value,
-        url: form.url.value || undefined,
-        notes: form.notes.value || undefined,
+        url: urlVal || undefined,
+        notes: notesVal || undefined,
       }),
     })
     if (!res.ok) { showAppError('Could not add application: ' + await res.text()); return false }
@@ -550,6 +605,8 @@ async function addApplication(e) {
     load()
   } catch {
     showAppError('Network error while adding application.')
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = origText }
   }
   return false
 }

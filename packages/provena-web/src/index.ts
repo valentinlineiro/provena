@@ -456,7 +456,7 @@ ${renderAppShell(
   '</div>' +
   '<div class="chapter-foot">' +
   '<div class="meta" id="chapter-meta"></div>' +
-  '<button class="continue" onclick="chapterClick()">Continue this story</button>' +
+  '<button class="continue" onclick="chapterClick()">Log milestone</button>' +
   '</div>' +
   '</div>' +
   '</section>' +
@@ -474,7 +474,7 @@ ${renderAppShell(
   '<section>' +
   '<h2>Recent evidence</h2>' +
   '<div id="captures"></div>' +
-  '<p id="captures-empty" class="hidden ok">Story is up to date. Nothing pending.</p>' +
+  '<p id="captures-empty" class="hidden ok">No uncurated captures pending.</p>' +
   '</section>' +
   '<section>' +
   '<details>' +
@@ -489,11 +489,11 @@ ${renderAppShell(
   '<div class="market-banner">' +
   '<div class="header"><span class="pulse"></span><span>Continuous Observation</span></div>' +
   '<div class="stats">' +
-  '<div class="stat-box"><div class="stat-val" id="home-sources-count">–</div><div class="stat-lbl">Active Sources</div></div>' +
-  '<div class="stat-box"><div class="stat-val" id="home-observed-count">–</div><div class="stat-lbl">Observed Roles</div></div>' +
+  '<div class="stat-box"><div class="stat-val" id="home-sources-count">…</div><div class="stat-lbl">Active Sources</div></div>' +
+  '<div class="stat-box"><div class="stat-val" id="home-observed-count">…</div><div class="stat-lbl">Observed Roles</div></div>' +
   '</div>' +
   '<div class="action" id="home-market-action">' +
-  '<span class="attention-pill" id="home-attention-pill">0 require attention</span>' +
+  '<span class="attention-pill" id="home-attention-pill">Checking inbox…</span>' +
   '<a href="/opportunities">Open Inbox →</a>' +
   '</div>' +
   '</div>' +
@@ -517,11 +517,13 @@ const timeline = ${JSON.stringify(TIMELINE)}
 document.getElementById('name').textContent = profile.identity.person.name
 document.getElementById('title').textContent = timeline.title
 
-const current = timeline.experiences.find(e => !e.end)
-document.getElementById('chapter-role').textContent = current.title
-document.getElementById('chapter-org').textContent = current.organization
-document.getElementById('chapter-meta').innerHTML =
-  'Active · ' + (current.hitos || 0) + (current.hitos === 1 ? ' milestone' : ' milestones') + ' · Last evolution: <span id="last-evo">…</span>'
+const current = timeline.experiences.find(e => !e.end) || timeline.experiences[0]
+if (current) {
+  document.getElementById('chapter-role').textContent = current.title
+  document.getElementById('chapter-org').textContent = current.organization
+  document.getElementById('chapter-meta').innerHTML =
+    'Active · ' + (current.hitos || 0) + (current.hitos === 1 ? ' milestone' : ' milestones') + ' · Last evolution: <span id="last-evo">…</span>'
+}
 
 document.getElementById('experiences-summary').textContent =
   'See full story (' + timeline.experiences.length + ' experiences)'
@@ -604,7 +606,11 @@ async function loadCaptures() {
 async function save() {
   const btn = document.getElementById('save-capture-btn')
   const content = document.getElementById('content').value.trim()
-  if (!content) return
+  if (!content) {
+    document.getElementById('status').textContent = 'Enter a milestone or note first.'
+    document.getElementById('content').focus()
+    return
+  }
   if (btn) btn.disabled = true
   document.getElementById('status').textContent = 'Saving...'
   try {
@@ -621,40 +627,43 @@ async function save() {
     } else {
       document.getElementById('status').textContent = 'Error: ' + (await res.text())
     }
+  } catch {
+    document.getElementById('status').textContent = 'Network error — could not save note. Please retry.'
   } finally {
     if (btn) btn.disabled = false
   }
 }
 
 async function loadMarketSummary() {
-  try {
-    const [srcRes, oppRes] = await Promise.all([
-      fetch('/api/sources'),
-      fetch('/api/opportunities?tab=needs-attention&limit=1'),
-    ])
-    if (srcRes.ok) {
-      const srcData = await srcRes.json()
-      const sources = Array.isArray(srcData.sources) ? srcData.sources : []
-      const countEl = document.getElementById('home-sources-count')
-      if (countEl) countEl.textContent = String(sources.length)
-      const obsEl = document.getElementById('home-observed-count')
-      if (obsEl) {
-        const total = sources.reduce((acc, s) => acc + (parseInt(String(s.jobsObserved).replace(/,/g, ''), 10) || 0), 0)
-        obsEl.textContent = total.toLocaleString()
-      }
+  const [srcOutcome, oppOutcome] = await Promise.allSettled([
+    fetch('/api/sources').then(r => r.ok ? r.json() : Promise.reject(r.status)),
+    fetch('/api/opportunities?tab=needs-attention&limit=1').then(r => r.ok ? r.json() : Promise.reject(r.status)),
+  ])
+  const countEl = document.getElementById('home-sources-count')
+  const obsEl = document.getElementById('home-observed-count')
+  if (srcOutcome.status === 'fulfilled') {
+    const sources = Array.isArray(srcOutcome.value.sources) ? srcOutcome.value.sources : []
+    if (countEl) countEl.textContent = String(sources.length)
+    if (obsEl) {
+      const total = sources.reduce((acc, s) => acc + (parseInt(String(s.jobsObserved).replace(/,/g, ''), 10) || 0), 0)
+      obsEl.textContent = total.toLocaleString()
     }
-    if (oppRes.ok) {
-      const oppData = await oppRes.json()
-      const att = (oppData.counts && oppData.counts['needs-attention']) || 0
-      const pill = document.getElementById('home-attention-pill')
-      const actionBar = document.getElementById('home-market-action')
-      if (pill) {
-        pill.textContent = att + (att === 1 ? ' requires attention' : ' require attention')
-        pill.classList.toggle('active', att > 0)
-      }
-      if (actionBar) actionBar.classList.toggle('has-attention', att > 0)
+  } else {
+    if (countEl) countEl.textContent = '—'
+    if (obsEl) obsEl.textContent = '—'
+  }
+  const pill = document.getElementById('home-attention-pill')
+  const actionBar = document.getElementById('home-market-action')
+  if (oppOutcome.status === 'fulfilled') {
+    const att = (oppOutcome.value.counts && oppOutcome.value.counts['needs-attention']) || 0
+    if (pill) {
+      pill.textContent = att + (att === 1 ? ' requires attention' : ' require attention')
+      pill.classList.toggle('active', att > 0)
     }
-  } catch {}
+    if (actionBar) actionBar.classList.toggle('has-attention', att > 0)
+  } else if (pill) {
+    pill.textContent = 'Status unavailable'
+  }
 }
 
 loadCaptures()
@@ -689,6 +698,9 @@ ${APP_SHELL_CSS}
   width: 340px;
   max-width: 340px;
   flex-shrink: 0;
+  position: sticky;
+  top: 4.75rem;
+  max-height: calc(100vh - 6rem);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-lg);
@@ -758,6 +770,15 @@ ${APP_SHELL_CSS}
 
 @container page (max-width: 63.9375rem) {
   .cv-workspace-sidebar { display: none; }
+  .cv-workspace { padding-bottom: 5.5rem; }
+  .cv-action-bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    background: var(--c-surface);
+    backdrop-filter: none;
+    border-top: 1px solid var(--c-border);
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
+  }
   .cv-sheet { padding: 0; overflow-x: visible; }
   .cv-sheet .cv-document { padding: 1.25rem !important; max-width: 100% !important; width: 100% !important; }
   .cv-sheet .cv-document-article-header { flex-direction: column !important; align-items: flex-start !important; gap: 0.2rem; }
@@ -769,8 +790,8 @@ ${APP_SHELL_CSS}
 
 @media print {
   body { background: #ffffff; padding: 0; margin: 0; }
-  .app-header, .site-nav, .cv-action-bar, .cv-workspace-sidebar, .bottom-sheet, .bottom-sheet-overlay { display: none !important; }
-  .cv-workspace { display: block; }
+  .app-header, .site-nav, .site-footer, .cv-action-bar, .cv-workspace-sidebar, .bottom-sheet, .bottom-sheet-overlay { display: none !important; }
+  .cv-workspace { display: block; padding-bottom: 0; }
   .cv-canvas { display: contents; padding: 0; margin: 0; background: none; }
   .cv-sheet { display: contents; box-shadow: none; border: none; padding: 0; margin: 0; background: none; transform: none; }
 }
@@ -779,7 +800,8 @@ ${htmlRenderer.renderStyles()}
 
 @media screen {
   .cv-sheet .cv-chip { font-size: 0.75rem !important; line-height: 1.35 !important; padding: 0.15rem 0.5rem !important; }
-  .cv-sheet .summary, .cv-sheet .cv-document-article p { max-width: 72ch; }
+  .cv-sheet .summary, .cv-sheet .cv-document-article p, .cv-sheet .cv-document-article li { max-width: 62ch; text-wrap: pretty; }
+  .cv-sheet .cv-document-article-header span, .cv-sheet time { white-space: nowrap; flex-shrink: 0; }
 }
 
 label {
@@ -881,8 +903,8 @@ ${renderAppShell(
   '<h1>Identity</h1>' +
   '<p class="subtitle">Your canonical professional identity model. Maintain it once, derive everywhere.</p>' +
   '<div class="canonical-banner">' +
-  '<span class="canonical-badge">Canonical Source of Truth</span>' +
-  '<p>This model is the authoritative source used by Career Compass, Protocol v1 market evaluations, and every exported projection.</p>' +
+  '<span class="canonical-badge">Read-only Projection · Synced ' + updatedAt + '</span>' +
+  '<p>Derived from your plain-YAML identity workspace (<code>profiles/valentin</code> via <code>npm run profile:sync</code>) and shared with Career Compass and Protocol v1 evaluations.</p>' +
   '</div>' +
   '</div>',
   '<div class="cv-workspace split-view" style="--split-threshold: 64rem;">' +
@@ -1072,24 +1094,31 @@ function preview() {
 }
 
 async function runPreview() {
-  const res = await fetch('/api/cv/preview', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildContext()),
-  })
-  if (!res.ok) { document.getElementById('sheet').textContent = 'Error: ' + await res.text(); return }
-  lastResult = await res.json()
-  document.getElementById('sheet').innerHTML = lastResult.docHtml
-  const cv = lastResult.cv
-  const summaryText = 'Included ' + cv.experiences.length + ' of ' + profile.identity.experienceIds.length + ' experiences.'
-  document.querySelectorAll('[data-meta="count"]').forEach(meta => {
-    meta.textContent = summaryText
-    meta.style.display = 'block'
-  })
-  document.querySelectorAll('[data-meta="readiness"]').forEach(readiness => {
-    readiness.textContent = lastResult.readiness ? 'Notice: ' + lastResult.readiness : ''
-    readiness.style.display = lastResult.readiness ? 'block' : 'none'
-  })
+  try {
+    const res = await fetch('/api/cv/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildContext()),
+    })
+    if (!res.ok) {
+      document.getElementById('sheet').innerHTML = '<div class="inline-alert" role="alert" style="margin:1.25rem;">Could not render preview (' + res.status + '). <button type="button" onclick="runPreview()" style="width:auto;margin:0 0 0 0.5rem;min-height:32px;padding:0.25rem 0.625rem;">Retry</button></div>'
+      return
+    }
+    lastResult = await res.json()
+    document.getElementById('sheet').innerHTML = lastResult.docHtml
+    const cv = lastResult.cv
+    const summaryText = 'Included ' + cv.experiences.length + ' of ' + profile.identity.experienceIds.length + ' experiences.'
+    document.querySelectorAll('[data-meta="count"]').forEach(meta => {
+      meta.textContent = summaryText
+      meta.style.display = 'block'
+    })
+    document.querySelectorAll('[data-meta="readiness"]').forEach(readiness => {
+      readiness.textContent = lastResult.readiness ? 'Notice: ' + lastResult.readiness : ''
+      readiness.style.display = lastResult.readiness ? 'block' : 'none'
+    })
+  } catch {
+    document.getElementById('sheet').innerHTML = '<div class="inline-alert" role="alert" style="margin:1.25rem;">Network error while generating preview. <button type="button" onclick="runPreview()" style="width:auto;margin:0 0 0 0.5rem;min-height:32px;padding:0.25rem 0.625rem;">Retry</button></div>'
+  }
 }
 
 function exportPdf() {
@@ -1103,6 +1132,8 @@ function exportPdf() {
     w.document.write(htmlWithPrint)
     w.document.close()
     w.focus()
+  } else {
+    window.print()
   }
 }
 
@@ -1180,6 +1211,10 @@ label {
 }
 .eval-panel label:first-child { margin-top: 0; }
 .url-row { display: flex; gap: 0.5rem; }
+@media (max-width: 480px) {
+  .url-row { flex-direction: column; }
+  .url-row button { width: 100% !important; }
+}
 .url-row input {
   flex: 1;
   padding: 0.625rem 0.75rem;
@@ -1245,7 +1280,7 @@ button:hover { background: var(--c-accent-bg-hover); }
   border-radius: var(--radius-pill);
   margin-bottom: 0.5rem;
 }
-.card .verdict.strong-candidate { background: var(--c-apply-bg); color: var(--c-apply); border: 1px solid var(--c-apply-border); }
+.card .verdict.strong-candidate, .card .verdict.apply { background: var(--c-apply-bg); color: var(--c-apply); border: 1px solid var(--c-apply-border); }
 .card .verdict.consider { background: var(--c-consider-bg); color: var(--c-consider); border: 1px solid var(--c-consider-border); }
 .card .verdict.abstain { background: var(--c-abstain-bg); color: var(--c-abstain); border: 1px solid var(--c-abstain-border); }
 .card .verdict.skip { background: var(--c-danger-bg); color: var(--c-danger); border: 1px solid var(--c-danger-border); }
@@ -1304,7 +1339,7 @@ button:hover { background: var(--c-accent-bg-hover); }
 ${renderAppShell(
   'opportunities',
   '<div class="page-header">' +
-  '<a class="eval-back" href="/opportunities">← Attention Inbox</a>' +
+  '<a class="sub-back" href="/opportunities">← Attention Inbox</a>' +
   '<h1>Evaluate an opportunity</h1>' +
   '<p class="subtitle">Enter a job posting URL or paste a description to see the full deterministic evidence trace against your canonical identity.</p>' +
   '</div>',
@@ -1314,7 +1349,7 @@ ${renderAppShell(
   '<label for="jobUrl">Job Posting URL</label>' +
   '<div class="url-row">' +
   '<input id="jobUrl" type="url" placeholder="https://boards.greenhouse.io/...">' +
-  '<button type="submit" style="width:auto;margin-top:0;padding:0.625rem 1rem;">Fetch &amp; Evaluate</button>' +
+  '<button type="submit" style="width:auto;margin-top:0;padding:0.625rem 1rem;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border-strong);">Fetch &amp; Evaluate</button>' +
   '</div>' +
   '</form>' +
   '<label for="jd">Or Paste Job Description</label>' +
@@ -1324,7 +1359,7 @@ ${renderAppShell(
   '</div>' +
   '</div>' +
   '<div>' +
-  '<div id="result" aria-live="polite"><div class="card"><p class="meta" style="margin-top:0;">Enter a URL or paste a job description to run the deterministic assessment.</p></div></div>' +
+  '<div id="result" aria-live="polite"><div class="card"><p class="meta" style="margin-top:0;">Enter a URL or paste a job description to inspect matched capabilities, causal evidence, and gaps under Protocol v1.</p></div></div>' +
   '</div>' +
   '</div>'
 )}
@@ -1338,34 +1373,55 @@ const result = document.getElementById('result')
 let lastEv = null
 async function evaluateUrl() {
   const url = document.getElementById('jobUrl').value.trim()
-  if (!url) return
-  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Fetching job description...</p></div>'
-  const res = await fetch('/api/evaluate-url', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url }),
-  })
-  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + esc(await res.text()) + '</p></div>'; return }
-  const ev = await res.json()
-  lastEv = ev
-  if (ev.rawOpportunity && ev.rawOpportunity.description) {
-    document.getElementById('jd').value = ev.rawOpportunity.description
+  if (!url) {
+    result.innerHTML = '<div class="inline-alert" role="alert">Enter a job posting URL first.</div>'
+    document.getElementById('jobUrl').focus()
+    return
   }
-  result.innerHTML = renderResult(ev)
+  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Fetching job description...</p></div>'
+  try {
+    const res = await fetch('/api/evaluate-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    })
+    if (!res.ok) { result.innerHTML = '<div class="inline-alert" role="alert">Error: ' + esc(await res.text()) + '</div>'; return }
+    const ev = await res.json()
+    lastEv = ev
+    if (ev.rawOpportunity && ev.rawOpportunity.description) {
+      document.getElementById('jd').value = ev.rawOpportunity.description
+    }
+    result.innerHTML = renderResult(ev)
+  } catch {
+    result.innerHTML = '<div class="inline-alert" role="alert">Network error while fetching URL. Please retry.</div>'
+  }
 }
 async function evaluateJD() {
   const jd = document.getElementById('jd').value.trim()
-  if (!jd) return
+  if (!jd) {
+    result.innerHTML = '<div class="inline-alert" role="alert">Paste a job description first.</div>'
+    document.getElementById('jd').focus()
+    return
+  }
   result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Evaluating fit against your canonical identity...</p></div>'
-  const res = await fetch('/api/evaluate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jd }),
-  })
-  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + esc(await res.text()) + '</p></div>'; return }
-  const ev = await res.json()
-  lastEv = ev
-  result.innerHTML = renderResult(ev)
+  try {
+    const res = await fetch('/api/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jd }),
+    })
+    if (!res.ok) { result.innerHTML = '<div class="inline-alert" role="alert">Error: ' + esc(await res.text()) + '</div>'; return }
+    const ev = await res.json()
+    lastEv = ev
+    result.innerHTML = renderResult(ev)
+  } catch {
+    result.innerHTML = '<div class="inline-alert" role="alert">Network error while evaluating text. Please retry.</div>'
+  }
+}
+const initUrl = new URLSearchParams(location.search).get('url')
+if (initUrl) {
+  document.getElementById('jobUrl').value = initUrl
+  evaluateUrl()
 }
 function renderResult(ev) {
   const parts = []
@@ -1867,12 +1923,30 @@ ${APP_SHELL_CSS}
 }
 .btn-sync:hover { background: var(--c-surface-hover); border-color: var(--c-text-faint); }
 .btn-sync:disabled { opacity: 0.55; cursor: default; }
+.auto-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--c-text-muted);
+  background: var(--c-surface-subtle);
+  border: 1px solid var(--c-border);
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-pill);
+}
 @media (max-width: 640px) {
   .sources-table thead { display: none; }
   .sources-table, .sources-table tbody, .sources-table tr, .sources-table td { display: block; width: 100%; }
   .sources-table tr { padding: 0.875rem 1rem; border-bottom: 1px solid var(--c-border); }
   .sources-table tr:last-child { border-bottom: none; }
-  .sources-table td { padding: 0.25rem 0; border-bottom: none; text-align: left !important; }
+  .sources-table td { padding: 0.3rem 0; border-bottom: none; text-align: left !important; }
+  .sources-table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--c-text-faint);
+    margin-right: 0.5rem;
+  }
   .source-url { max-width: 100%; }
   .btn-sync { min-height: 44px; margin-top: 0.375rem; width: 100%; }
 }
@@ -1889,11 +1963,11 @@ ${renderAppShell(
   '<div class="pass-strip">' +
   '<div class="pass-seg"><div class="pass-label">Connected Feeds</div><div class="pass-val" id="src-count">–</div><div class="pass-sub">Monitored boards</div></div>' +
   '<div class="pass-seg"><div class="pass-label">Observation State</div><div class="pass-val accent-apply">Watching</div><div class="pass-sub">Deduplicated catalog</div></div>' +
-  '<div class="pass-seg"><div class="pass-label">Observed Roles</div><div class="pass-val" id="src-total-jobs">–</div><div class="pass-sub">Across all sources</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Observed Roles</div><div class="pass-val" id="src-total-jobs">–</div><div class="pass-sub">Total listings (active evaluated in Inbox)</div></div>' +
   '</div>' +
   '<form class="sync-bar" onsubmit="event.preventDefault(); addAndSyncSource();">' +
-  '<input id="newBoardToken" type="text" aria-label="Greenhouse career page URL or board token" placeholder="Greenhouse URL or token (e.g. https://boards.greenhouse.io/openai)">' +
-  '<button id="connect-source-btn" type="submit" class="btn-primary" style="width:auto;margin:0;">+ Connect Source</button>' +
+  '<input id="newBoardToken" type="text" aria-label="Greenhouse career page URL or board token" placeholder="Add Greenhouse board URL or token (e.g. https://boards.greenhouse.io/openai)">' +
+  '<button id="connect-source-btn" type="submit" class="btn-primary" style="width:auto;margin:0;">+ Connect Greenhouse</button>' +
   '</form>' +
   '<div id="sources-status" class="sources-status" role="status" aria-live="polite"></div>' +
   '<div class="sources-ledger" id="sources-list">' +
@@ -1932,13 +2006,13 @@ async function loadSources() {
         const num = parseJobCount(s.jobsObserved)
         return '<tr>' +
           '<td><span class="source-name">' + esc(s.name) + '</span><div class="source-url"><a href="' + esc(s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(s.url || s.token) + '</a></div></td>' +
-          '<td><span class="source-provider">' + esc(s.provider) + '</span></td>' +
-          '<td><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
-          '<td class="source-num">' + num.toLocaleString() + '</td>' +
+          '<td data-label="Provider"><span class="source-provider">' + esc(s.provider) + '</span></td>' +
+          '<td data-label="Status"><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
+          '<td data-label="Observed" class="source-num">' + num.toLocaleString() + '</td>' +
           '<td style="text-align:right;">' +
           (isGreenhouse
             ? '<button type="button" class="btn-sync" onclick="syncSource(\\'' + esc(s.token) + '\\', this)">Sync</button>'
-            : '<button type="button" class="btn-sync" disabled title="Synced automatically via scheduled market-sync workflow">Scheduled</button>') +
+            : '<span class="auto-badge">Auto-synced</span>') +
           '</td>' +
           '</tr>'
       }).join('') +
@@ -1973,8 +2047,13 @@ async function syncSource(token, btn) {
 async function addAndSyncSource() {
   const input = document.getElementById('newBoardToken')
   const btn = document.getElementById('connect-source-btn')
+  const statusEl = document.getElementById('sources-status')
   const rawInput = input.value.trim()
   if (!rawInput) return
+  if (/ashbyhq\.com|lever\.co/i.test(rawInput)) {
+    statusEl.textContent = 'Instant web connect supports Greenhouse boards. Ashby and Lever sources are configured via the scheduled market-sync workflow.'
+    return
+  }
   let token = rawInput
   if (rawInput.includes('/')) {
     const parts = rawInput.split('/').filter(Boolean)
@@ -2131,7 +2210,8 @@ ${APP_SHELL_CSS}
 }
 .opp-table tbody tr:hover td { background: var(--c-surface-subtle); }
 .opp-table tbody tr.opp-row-new td { background: var(--c-accent-soft); }
-.opp-table tbody tr.opp-row-receded td { opacity: 0.62; }
+.opp-table tbody tr.opp-row-receded td { background: var(--c-surface-subtle); color: var(--c-text-muted); }
+.opp-table tbody tr.opp-row-receded .opp-title { color: var(--c-text-muted); }
 .opp-title { font-weight: 600; color: var(--c-text); font-size: 0.9375rem; }
 .opp-meta { color: var(--c-text-muted); font-size: 0.8125rem; margin-top: 0.125rem; }
 .opp-link {
@@ -2195,6 +2275,84 @@ ${APP_SHELL_CSS}
 }
 .opp-table.is-empty thead { display: none; }
 .opp-table tbody tr.opp-row-selected td { background: var(--c-accent-soft); }
+.opp-table tbody tr.opp-row-selected td:first-child { box-shadow: inset 3px 0 0 var(--c-brand); }
+.inbox-card-header {
+  padding: 0.75rem 1.125rem;
+  background: var(--c-surface-subtle);
+  border-bottom: 1px solid var(--c-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.inbox-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.inbox-filters input, .inbox-filters select {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  padding: 0.375rem 0.625rem;
+  min-height: 34px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+.inbox-filters input { width: 13rem; max-width: 100%; }
+.load-more-wrap {
+  padding: 1rem;
+  text-align: center;
+  border-top: 1px solid var(--c-border);
+}
+.load-more-btn {
+  padding: 0.5rem 1rem;
+  min-height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.load-more-btn:hover { background: var(--c-surface-hover); border-color: var(--c-text-faint); }
+.glossary-details {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  color: var(--c-text-muted);
+}
+.glossary-details summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--c-text-faint);
+  padding: 0.25rem 0;
+}
+.glossary-grid {
+  margin-top: 0.625rem;
+  padding: 0.875rem 1rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1.25rem;
+}
+.glossary-grid strong { color: var(--c-text); display: block; margin-bottom: 0.125rem; }
+.inline-trace-box {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+}
+.inline-trace-box ul { margin: 0.375rem 0 0 1.125rem; }
+.inline-trace-box li { margin-bottom: 0.25rem; color: var(--c-text-muted); }
 .evidence-row td {
   background: var(--c-surface-subtle);
   padding: 0.875rem 1.125rem 1rem;
@@ -2304,15 +2462,32 @@ ${renderAppShell(
   '<div class="inbox-card">' +
   '<div class="inbox-card-header">' +
   '<div class="tabs" role="tablist" aria-label="Attention Inbox tabs">' +
-  '<button class="tab-btn active" role="tab" aria-selected="true" id="tab-needs-attention" onclick="switchTab(\'needs-attention\')">Needs Attention <span class="count-pill" id="cnt-needs-attention">0</span></button>' +
-  '<button class="tab-btn" role="tab" aria-selected="false" id="tab-worth-considering" onclick="switchTab(\'worth-considering\')">Worth Considering <span class="count-pill" id="cnt-worth-considering">0</span></button>' +
-  '<button class="tab-btn" role="tab" aria-selected="false" id="tab-unresolved" onclick="switchTab(\'unresolved\')">Unresolved <span class="count-pill" id="cnt-unresolved">0</span></button>' +
-  '<button class="tab-btn" role="tab" aria-selected="false" id="tab-decided" onclick="switchTab(\'decided\')">Decided <span class="count-pill" id="cnt-decided">0</span></button>' +
+  '<button class="tab-btn active" role="tab" aria-selected="true" aria-controls="inbox" id="tab-needs-attention" onclick="switchTab(\'needs-attention\')">Needs Attention <span class="count-pill" id="cnt-needs-attention">0</span></button>' +
+  '<button class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-worth-considering" onclick="switchTab(\'worth-considering\')">Worth Considering <span class="count-pill" id="cnt-worth-considering">0</span></button>' +
+  '<button class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-unresolved" onclick="switchTab(\'unresolved\')">Unresolved <span class="count-pill" id="cnt-unresolved">0</span></button>' +
+  '<button class="tab-btn" role="tab" aria-selected="false" aria-controls="inbox" id="tab-decided" onclick="switchTab(\'decided\')">Decided <span class="count-pill" id="cnt-decided">0</span></button>' +
+  '</div>' +
+  '<div class="inbox-filters" id="inbox-filters" style="display:none;">' +
+  '<input id="inbox-search" type="search" aria-label="Filter opportunities by title or company" placeholder="Filter by title or company..." oninput="applyFilters()">' +
+  '<select id="inbox-verdict-filter" aria-label="Filter by verdict" onchange="applyFilters()">' +
+  '<option value="">All verdicts</option>' +
+  '<option value="strong-candidate">Apply</option>' +
+  '<option value="consider">Consider</option>' +
+  '<option value="abstain">Abstain</option>' +
+  '<option value="skip">Skip</option>' +
+  '</select>' +
   '</div>' +
   '</div>' +
-  '<div id="inbox">Loading opportunities...</div>' +
+  '<div id="inbox" role="tabpanel" aria-live="polite">Loading opportunities...</div>' +
+  '<div id="load-more-wrap" class="load-more-wrap" style="display:none;"><button type="button" class="load-more-btn" id="load-more-btn" onclick="loadTab(false)">Load 30 more</button></div>' +
   '</div>' +
-  '<div class="kbd-hint" aria-hidden="true"><span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>e</kbd> evidence</span><span><kbd>s</kbd> save</span><span><kbd>d</kbd> dismiss</span></div>' +
+  '<div class="kbd-hint" id="kbd-hint" aria-hidden="true" style="display:none;"><span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>e</kbd> evidence</span><span><kbd>s</kbd> save</span><span><kbd>a</kbd> apply</span><span><kbd>d</kbd> dismiss</span><span><kbd>o</kbd> source</span></div>' +
+  '<details class="glossary-details"><summary>How Protocol v1 evaluates opportunities</summary>' +
+  '<div class="glossary-grid">' +
+  '<div><strong>Prof Fit &amp; Personal Fit</strong>Deterministic 0–10 fit scores derived from your canonical YAML capabilities and preference constraints (zero LLM state).</div>' +
+  '<div><strong>Recognition Coverage</strong>Percentage of job requirements recognized by Provena\'s promoted operational knowledge dictionary.</div>' +
+  '<div><strong>Needs Attention vs Unresolved</strong>Roles matching your thresholds surface in Needs Attention; low-coverage or skipped roles stay quietly in Unresolved.</div>' +
+  '</div></details>' +
   '<div id="sentinel" class="sentinel"></div>' +
   '<div id="inbox-toast" class="toast-bar" role="status" aria-live="polite" style="display:none;"></div>' +
   '</div>'
@@ -2327,11 +2502,12 @@ let currentTab = 'needs-attention'
 let currentBookmark = null
 let isLoading = false
 let hasMore = false
-let observer = null
 let totalEvaluated = 0
+let tabCounts = { 'needs-attention': 0, 'worth-considering': 0, 'unresolved': 0, 'decided': 0 }
 let selectedIdx = -1
 let toastTimer = null
 const itemMap = new Map()
+const traceCache = new Map()
 
 function showError(msg) {
   const el = document.getElementById('inbox-error')
@@ -2354,6 +2530,55 @@ function showToast(msg, undoFn) {
   toastTimer = setTimeout(function() { el.style.display = 'none' }, 5000)
 }
 
+function syncCountUI() {
+  for (const k of Object.keys(tabCounts)) {
+    const el = document.getElementById('cnt-' + k)
+    if (el) {
+      const val = Math.max(0, Number(tabCounts[k]) || 0)
+      el.textContent = val
+      el.classList.toggle('has-items', k === 'needs-attention' && val > 0)
+    }
+  }
+  const attVal = Math.max(0, Number(tabCounts['needs-attention']) || 0)
+  const attEl = document.getElementById('inbox-attention-count')
+  if (attEl) {
+    attEl.textContent = attVal
+    attEl.classList.toggle('accent-alert', attVal > 0)
+  }
+  totalEvaluated = (tabCounts['needs-attention'] || 0) + (tabCounts['worth-considering'] || 0) + (tabCounts['unresolved'] || 0) + (tabCounts['decided'] || 0)
+  const totalEl = document.getElementById('inbox-total-eval')
+  if (totalEl) totalEl.textContent = totalEvaluated.toLocaleString()
+  const filtered = Math.max(0, totalEvaluated - attVal)
+  const pct = totalEvaluated > 0 ? Math.round((filtered / totalEvaluated) * 100) : 100
+  const pctEl = document.getElementById('inbox-preserved-pct')
+  if (pctEl) pctEl.textContent = pct + '%'
+  const subEl = document.getElementById('inbox-preserved-sub')
+  if (subEl) subEl.textContent = totalEvaluated > 0 ? filtered.toLocaleString() + ' filtered quietly' : 'Filtered quietly in background'
+}
+
+function updateRowChrome() {
+  const count = document.querySelectorAll('#opp-rows tr[data-opp-id]').length
+  const kbd = document.getElementById('kbd-hint')
+  if (kbd) kbd.style.display = count > 0 ? '' : 'none'
+  const filters = document.getElementById('inbox-filters')
+  if (filters) filters.style.display = (count > 0 || (tabCounts[currentTab] || 0) > 0) ? 'flex' : 'none'
+}
+
+function applyFilters() {
+  const q = (document.getElementById('inbox-search')?.value || '').trim().toLowerCase()
+  const v = document.getElementById('inbox-verdict-filter')?.value || ''
+  document.querySelectorAll('#opp-rows tr[data-opp-id]').forEach(function(tr) {
+    const id = tr.dataset.oppId
+    const item = itemMap.get(id)
+    const matchText = !q || ((item?.title || '') + ' ' + (item?.companyName || '')).toLowerCase().includes(q)
+    const matchVerdict = !v || (item?.verdict || '') === v
+    const show = matchText && matchVerdict
+    tr.style.display = show ? '' : 'none'
+    const ev = document.getElementById('ev-' + id)
+    if (ev && !show) ev.remove()
+  })
+}
+
 async function loadSourcesSummary() {
   try {
     const res = await fetch('/api/sources')
@@ -2370,6 +2595,10 @@ function switchTab(tab) {
   hasMore = false
   selectedIdx = -1
   showError('')
+  const searchEl = document.getElementById('inbox-search')
+  if (searchEl) searchEl.value = ''
+  const vfEl = document.getElementById('inbox-verdict-filter')
+  if (vfEl) vfEl.value = ''
   document.querySelectorAll('.tab-btn').forEach(function(el) {
     el.classList.remove('active')
     el.setAttribute('aria-selected', 'false')
@@ -2384,6 +2613,31 @@ function switchTab(tab) {
   loadTab(true)
 }
 
+async function fetchLiveTrace(id) {
+  const item = itemMap.get(id)
+  const box = document.getElementById('trace-' + id)
+  if (!item || !item.url || !box) return
+  if (traceCache.has(id)) { box.innerHTML = traceCache.get(id); return }
+  box.innerHTML = 'Running deterministic Protocol v1 trace...'
+  try {
+    const res = await fetch('/api/evaluate-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: item.url }),
+    })
+    if (!res.ok) { box.textContent = 'Could not fetch live trace (' + res.status + '). Use the Evaluator link below.'; return }
+    const ev = await res.json()
+    const matched = (ev.demonstrated || []).slice(0, 4).map(m => '<li><strong>' + esc(m.capabilityName) + '</strong>: ' + esc((m.evidence || []).join('; ') || 'Direct capability evidence') + '</li>').join('')
+    const gaps = (ev.gaps || []).slice(0, 3).map(g => '<li><strong>Gap: ' + esc(g.capabilityName) + '</strong></li>').join('')
+    const rationale = ev.assessment && ev.assessment.rationale ? '<p style="margin-bottom:0.375rem;">' + esc(ev.assessment.rationale) + '</p>' : ''
+    const html = rationale + (matched || gaps ? '<ul>' + matched + gaps + '</ul>' : '<span>No additional requirements recognized beyond summary metrics.</span>')
+    traceCache.set(id, html)
+    box.innerHTML = html
+  } catch {
+    box.textContent = 'Network error while fetching live trace.'
+  }
+}
+
 function toggleEvidence(id) {
   const existing = document.getElementById('ev-' + id)
   if (existing) { existing.remove(); return }
@@ -2393,6 +2647,7 @@ function toggleEvidence(id) {
   const evTr = document.createElement('tr')
   evTr.id = 'ev-' + id
   evTr.className = 'evidence-row'
+  const evalHref = item.url ? '/evaluate?url=' + encodeURIComponent(item.url) : '/evaluate'
   evTr.innerHTML =
     '<td colspan="6">' +
     '<div class="evidence-grid">' +
@@ -2402,10 +2657,10 @@ function toggleEvidence(id) {
     '<div><div class="evidence-cell-lbl">Recognition Coverage</div><div class="evidence-cell-val">' + esc(item.evidenceCoverage) + '</div></div>' +
     '<div><div class="evidence-cell-lbl">Decision Stage</div><div class="evidence-cell-val">' + esc(item.stage || item.userDecision) + '</div></div>' +
     '</div>' +
-    '<div class="evidence-foot">' +
-    '<span>Evaluated deterministically against your canonical YAML identity with zero LLM state.</span>' +
+    (item.url ? '<div class="inline-trace-box" id="trace-' + esc(id) + '"><button type="button" class="load-more-btn" style="min-height:32px;padding:0.25rem 0.625rem;font-size:0.8125rem;" onclick="fetchLiveTrace(\\'' + esc(id) + '\\')">Load causal evidence chain</button></div>' : '') +
+    '<div class="evidence-foot" style="margin-top:0.625rem;">' +
     (item.url ? '<a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Open original posting →</a>' : '') +
-    '<a href="/evaluate">Run full trace in Evaluator →</a>' +
+    '<a href="' + esc(evalHref) + '">Open full trace in Evaluator →</a>' +
     '</div></td>'
   row.insertAdjacentElement('afterend', evTr)
 }
@@ -2427,13 +2682,17 @@ function renderEmptyReceipt(rows) {
       ? '<div><span class="quiet-receipt-pill">' + totalEvaluated.toLocaleString() + ' filtered quietly · 0 interruptions</span></div>'
       : '') +
     '</div></td></tr>'
+  updateRowChrome()
 }
 
 async function loadTab(reset = false) {
   if (isLoading) return
   isLoading = true
   const sentinel = document.getElementById('sentinel')
-  sentinel.textContent = 'Loading...'
+  const moreWrap = document.getElementById('load-more-wrap')
+  const moreBtn = document.getElementById('load-more-btn')
+  if (sentinel) sentinel.textContent = reset ? 'Loading...' : ''
+  if (moreBtn) moreBtn.disabled = true
 
   const url = new URL('/api/opportunities', location.origin)
   url.searchParams.set('tab', currentTab)
@@ -2444,33 +2703,12 @@ async function loadTab(reset = false) {
 
   try {
     const res = await fetch(url)
-    if (!res.ok) { showError('Could not load opportunities (HTTP ' + res.status + ').'); sentinel.textContent = ''; isLoading = false; return }
+    if (!res.ok) { showError('Could not load opportunities (HTTP ' + res.status + ').'); if (sentinel) sentinel.textContent = ''; isLoading = false; return }
     const data = await res.json()
 
     if (data.counts) {
-      for (const k of Object.keys(data.counts)) {
-        const el = document.getElementById('cnt-' + k)
-        if (el) {
-          const val = Number(data.counts[k]) || 0
-          el.textContent = val
-          el.classList.toggle('has-items', k === 'needs-attention' && val > 0)
-        }
-      }
-      const attVal = Number(data.counts['needs-attention']) || 0
-      const attEl = document.getElementById('inbox-attention-count')
-      if (attEl) {
-        attEl.textContent = attVal
-        attEl.classList.toggle('accent-alert', attVal > 0)
-      }
-      totalEvaluated = (data.counts['needs-attention'] || 0) + (data.counts['worth-considering'] || 0) + (data.counts['unresolved'] || 0) + (data.counts['decided'] || 0)
-      const totalEl = document.getElementById('inbox-total-eval')
-      if (totalEl) totalEl.textContent = totalEvaluated.toLocaleString()
-      const filtered = Math.max(0, totalEvaluated - attVal)
-      const pct = totalEvaluated > 0 ? Math.round((filtered / totalEvaluated) * 100) : 100
-      const pctEl = document.getElementById('inbox-preserved-pct')
-      if (pctEl) pctEl.textContent = pct + '%'
-      const subEl = document.getElementById('inbox-preserved-sub')
-      if (subEl) subEl.textContent = totalEvaluated > 0 ? filtered.toLocaleString() + ' filtered quietly' : 'Filtered quietly in background'
+      tabCounts = Object.assign({}, tabCounts, data.counts)
+      syncCountUI()
     }
 
     const rows = document.getElementById('opp-rows')
@@ -2479,6 +2717,7 @@ async function loadTab(reset = false) {
     if (reset && data.items.length === 0) {
       renderEmptyReceipt(rows)
       if (sentinel) sentinel.textContent = ''
+      if (moreWrap) moreWrap.style.display = 'none'
       isLoading = false
       return
     }
@@ -2510,7 +2749,7 @@ async function loadTab(reset = false) {
         '<td>' + esc(item.evidenceCoverage) + '</td>' +
         '<td><div class="btn-group">' +
         '<button type="button" title="Inspect deterministic evidence" onclick="toggleEvidence(\\'' + safeId + '\\')">Why</button>' +
-        '<button type="button" class="' + (item.userDecision === 'interested' ? 'active' : '') + '" title="Save" onclick="setDecision(\\'' + safeId + '\\', \\'interested\\')">Save</button>' +
+        '<button type="button" class="' + (item.userDecision === 'interested' ? 'active' : '') + '" title="Save for later" onclick="setDecision(\\'' + safeId + '\\', \\'interested\\')">Save</button>' +
         (item.stage === 'evaluated' || item.stage === 'considered'
           ? '<button type="button" title="Decide to apply" onclick="decideToApply(\\'' + safeId + '\\')">Decide to apply</button>'
           : item.stage === 'decided'
@@ -2523,17 +2762,22 @@ async function loadTab(reset = false) {
 
     currentBookmark = data.nextBookmark
     hasMore = !!data.nextBookmark
-    sentinel.textContent = hasMore ? 'Scroll for more...' : ''
-
-    if (observer) {
-      observer.unobserve(sentinel)
-      observer.observe(sentinel)
+    if (sentinel) sentinel.textContent = ''
+    if (moreWrap && moreBtn) {
+      const shown = rows.querySelectorAll('tr[data-opp-id]').length
+      const totalTab = tabCounts[currentTab] || shown
+      moreWrap.style.display = hasMore ? 'block' : 'none'
+      moreBtn.textContent = 'Load 30 more (' + shown + ' of ' + totalTab.toLocaleString() + ')'
+      moreBtn.disabled = false
     }
+    updateRowChrome()
+    applyFilters()
   } catch (e) {
     showError('Failed to load opportunities. Please retry.')
-    sentinel.textContent = ''
+    if (sentinel) sentinel.textContent = ''
   } finally {
     isLoading = false
+    if (moreBtn) moreBtn.disabled = false
   }
 }
 
@@ -2551,6 +2795,7 @@ function removeRowWithFocus(id) {
     const btn = next.querySelector('button')
     if (btn) btn.focus()
   }
+  updateRowChrome()
 }
 
 async function decideToApply(id) {
@@ -2596,6 +2841,11 @@ async function markApplied(applicationId, oppId) {
       body: JSON.stringify({ id: applicationId, status: 'applied' }),
     })
     if (!res.ok) { showError('Could not mark applied: ' + await res.text()); return }
+    if (currentTab !== 'decided') {
+      tabCounts[currentTab] = Math.max(0, (tabCounts[currentTab] || 0) - 1)
+      tabCounts['decided'] = (tabCounts['decided'] || 0) + 1
+      syncCountUI()
+    }
     showToast('Marked as applied')
     if (oppId) removeRowWithFocus(oppId)
   } catch {
@@ -2615,6 +2865,10 @@ async function setDecision(id, decision) {
     })
     if (!res.ok) { showError('Could not save decision: ' + await res.text()); return }
     if (decision === 'dismissed' && currentTab !== 'decided') {
+      const sourceTab = currentTab
+      tabCounts[sourceTab] = Math.max(0, (tabCounts[sourceTab] || 0) - 1)
+      tabCounts['decided'] = (tabCounts['decided'] || 0) + 1
+      syncCountUI()
       removeRowWithFocus(id)
       showToast('Dismissed' + (item ? ' ' + item.title : ''), function() {
         fetch('/api/opportunities/decision', {
@@ -2628,7 +2882,7 @@ async function setDecision(id, decision) {
       const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
       if (row) {
         row.classList.remove('opp-row-new')
-        const saveBtn = row.querySelector('button[title="Save"]')
+        const saveBtn = row.querySelector('button[title="Save for later"]')
         if (saveBtn) saveBtn.classList.toggle('active', decision === 'interested')
       }
       showToast(decision === 'interested' ? 'Saved for later' : 'Updated decision')
@@ -2639,31 +2893,42 @@ async function setDecision(id, decision) {
 }
 
 document.addEventListener('keydown', function(e) {
+  if (e.target && e.target.getAttribute && e.target.getAttribute('role') === 'tab') {
+    const tabs = Array.from(document.querySelectorAll('.tabs [role="tab"]'))
+    const idx = tabs.indexOf(e.target)
+    if (idx >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault()
+      const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % tabs.length
+        : e.key === 'ArrowLeft' ? (idx - 1 + tabs.length) % tabs.length
+        : e.key === 'Home' ? 0 : tabs.length - 1
+      tabs[nextIdx].focus()
+      tabs[nextIdx].click()
+      return
+    }
+  }
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return
-  const rows = Array.from(document.querySelectorAll('#opp-rows tr[data-opp-id]'))
+  const rows = Array.from(document.querySelectorAll('#opp-rows tr[data-opp-id]')).filter(r => r.style.display !== 'none')
   if (!rows.length) return
   if (e.key === 'j' || e.key === 'k') {
     e.preventDefault()
     selectedIdx = e.key === 'j' ? Math.min(rows.length - 1, selectedIdx + 1) : Math.max(0, selectedIdx - 1)
     rows.forEach(function(r, i) { r.classList.toggle('opp-row-selected', i === selectedIdx) })
     rows[selectedIdx].scrollIntoView({ block: 'nearest' })
+    const btn = rows[selectedIdx].querySelector('button')
+    if (btn) btn.focus({ preventScroll: true })
   } else if (selectedIdx >= 0 && rows[selectedIdx]) {
     const id = rows[selectedIdx].dataset.oppId
+    const item = itemMap.get(id)
     if (e.key === 'e') toggleEvidence(id)
     else if (e.key === 's') setDecision(id, 'interested')
+    else if (e.key === 'a') decideToApply(id)
     else if (e.key === 'd') setDecision(id, 'dismissed')
+    else if (e.key === 'o' && item && item.url) window.open(item.url, '_blank', 'noopener,noreferrer')
   }
 })
 
 window.addEventListener('DOMContentLoaded', () => {
   loadSourcesSummary()
-  const sentinel = document.getElementById('sentinel')
-  observer = new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting && hasMore && !isLoading) {
-      loadTab(false)
-    }
-  }, { threshold: 0.1 })
-  observer.observe(sentinel)
   switchTab('needs-attention')
 })
 </script>

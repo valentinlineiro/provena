@@ -73,15 +73,21 @@ export function renderAppShell(
 ): string {
   return (
     '<div class="app-shell">' +
+    '<a class="skip-link" href="#main-content">Skip to main content</a>' +
     '<header class="app-header">' +
     siteNav(section, 'site-nav') +
     (pageHeaderHtml ? '<div class="header-band"><div class="header-band-inner">' + pageHeaderHtml + '</div></div>' : '') +
     '</header>' +
     '<main class="page">' +
     '<div class="page-content">' +
+    '<span id="main-content" tabindex="-1"></span>' +
     pageContentHtml +
     '</div>' +
     '</main>' +
+    '<footer class="site-footer"><div class="site-footer-inner">' +
+    '<span>Provena · Deterministic Protocol v1 (Zero-LLM)</span>' +
+    '<a href="https://github.com/valentinlineiro/provena#readme" target="_blank" rel="noopener noreferrer">Documentation &amp; Protocol v1</a>' +
+    '</div></footer>' +
     '</div>' +
     '<script>' +
     '(function(){' +
@@ -256,6 +262,49 @@ h1, h2, h3 { text-wrap: balance; }
 .mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 .app-shell { display: flex; flex-direction: column; min-height: 100vh; background: var(--c-page-bg); }
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 200;
+  padding: 0.5rem 0.875rem;
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+.skip-link:focus { left: 0.75rem; }
+.sub-back {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--c-text-muted);
+  text-decoration: none;
+  margin-bottom: 0.5rem;
+}
+.sub-back:hover { color: var(--c-text); text-decoration: underline; }
+.site-footer {
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-subtle);
+  margin-top: auto;
+}
+.site-footer-inner {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem var(--space-page-inline);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  color: var(--c-text-faint);
+}
+.site-footer-inner a { color: var(--c-text-muted); text-decoration: none; font-weight: 500; }
+.site-footer-inner a:hover { color: var(--c-accent-text); text-decoration: underline; }
 .app-header { padding: 0; }
 
 .site-nav {
@@ -556,10 +605,15 @@ h1, h2, h3 { text-wrap: balance; }
     padding-top: 0.375rem;
   }
   .site-nav .links::-webkit-scrollbar { display: none; }
-  .site-nav .links a { padding: 0.5rem 0.75rem; min-height: 44px; font-size: 0.875rem; white-space: nowrap; flex-shrink: 0; }
+  .site-nav .links a { padding: 0.5rem 0.625rem; min-height: 44px; font-size: 0.875rem; white-space: nowrap; flex-shrink: 0; }
   .theme-toggle { width: 44px; height: 44px; min-height: 44px; }
   .header-band-inner { padding-top: 1.375rem; }
   .pass-strip { grid-template-columns: repeat(2, 1fr); }
+  .pass-strip > .pass-seg:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .site-nav .links { gap: 0.125rem; justify-content: space-between; }
+  .site-nav .links a { padding: 0.5rem 0.4375rem; font-size: 0.8125rem; }
 }
 @media (pointer: coarse) {
   .theme-toggle { width: 44px; height: 44px; min-height: 44px; }

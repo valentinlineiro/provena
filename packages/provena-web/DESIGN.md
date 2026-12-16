@@ -249,7 +249,7 @@ Don't:
 - Don't hardcode light-only colors inside route templates when a `--c-*` token exists (the sole intentional exception is `.cv-sheet`, which remains white paper `#ffffff` / `#111827` for print fidelity).
 - Don't omit `font-variant-numeric: tabular-nums` on any numeric metric, score, count, or ISO date column.
 Do:
-- Do use `Inter` for all headings, labels, navigation, buttons, and body copy, reserving `JetBrains Mono` (`tabular-nums`) strictly for numeric metrics, scores, dates, URLs, and code/trace blocks.
+- Do use `Figtree` for all headings, labels, navigation, buttons, and body copy, reserving `JetBrains Mono` (`tabular-nums`) strictly for numeric metrics, scores, dates, URLs, and code/trace blocks.
 - Do reserve `--c-brand` / `--c-accent-soft` (`#4f46e5` / `#eef2ff`) for active route pills, primary buttons, `:focus-visible` outlines, non-zero attention counts, and unacknowledged `NEW` rows.
 - Do frame every card with `1px solid var(--c-border)` plus `--shadow-xs` (`--shadow-sm` for primary anchors, `--shadow-md` for `.cv-sheet`), and use `1px solid var(--c-border-strong)` on interactive inputs and secondary buttons.
 - Do maintain full light and dark parity exclusively through the `--c-*`, `--shadow-*`, and `--radius-*` custom properties in `src/shell.ts` so `THEME_INIT_SCRIPT` switches cleanly without flashes.

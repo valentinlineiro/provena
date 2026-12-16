@@ -1753,7 +1753,18 @@ const DEFAULT_OBSERVATION_SOURCES: ObservationSourceItem[] = [
 
 const memoryCustomSources: ObservationSourceItem[] = []
 
-async function getMergedSources(env: Env): Promise<ObservationSourceItem[]> {
+const SOURCES_CACHE_KEY = 'sources_cache_v1'
+
+async function getMergedSources(env: Env, opts: { fresh?: boolean } = {}): Promise<ObservationSourceItem[]> {
+  if (!opts.fresh && env.PROVENA_KV) {
+    try {
+      const cached = await env.PROVENA_KV.get(SOURCES_CACHE_KEY, 'json')
+      if (Array.isArray(cached) && cached.length > 0) {
+        return cached as ObservationSourceItem[]
+      }
+    } catch {}
+  }
+
   if (env.DATABASE_URL) {
     try {
       const sql = postgres(env.DATABASE_URL, { max: 1 })
@@ -1761,7 +1772,7 @@ async function getMergedSources(env: Env): Promise<ObservationSourceItem[]> {
         const repo = new PostgresObservationSourceRepository(sql)
         const dbSources = await repo.list('valentin')
         if (dbSources.length > 0) {
-          return dbSources.map(r => ({
+          const mapped: ObservationSourceItem[] = dbSources.map(r => ({
             name: r.name,
             provider: r.provider,
             token: r.id,
@@ -1769,6 +1780,12 @@ async function getMergedSources(env: Env): Promise<ObservationSourceItem[]> {
             status: r.status,
             jobsObserved: r.jobsObserved > 0 ? r.jobsObserved.toLocaleString() : 'Watching',
           }))
+          if (env.PROVENA_KV) {
+            try {
+              await env.PROVENA_KV.put(SOURCES_CACHE_KEY, JSON.stringify(mapped), { expirationTtl: 300 })
+            } catch {}
+          }
+          return mapped
         }
       } finally {
         await sql.end()
@@ -1845,6 +1862,7 @@ async function registerObservedSource(
       if (kvIdx >= 0) list[kvIdx] = newSource
       else list.push(newSource)
       await env.PROVENA_KV.put('user_sources', JSON.stringify(list))
+      await env.PROVENA_KV.delete(SOURCES_CACHE_KEY)
     } catch {}
   }
 }
@@ -2097,35 +2115,45 @@ function esc(s) {
 function parseJobCount(raw) {
   return parseInt(String(raw == null ? '0' : raw).replace(/,/g, ''), 10) || 0
 }
-async function loadSources() {
+function renderSourcesList(sources) {
+  const container = document.getElementById('sources-list')
+  const countEl = document.getElementById('src-count')
+  if (countEl) countEl.textContent = String(sources.length)
+  const totalEl = document.getElementById('src-total-jobs')
+  if (totalEl) {
+    const total = sources.reduce((acc, s) => acc + parseJobCount(s.jobsObserved), 0)
+    totalEl.textContent = total.toLocaleString()
+  }
+  container.innerHTML =
+    '<table class="sources-table"><thead><tr>' +
+    '<th>Source</th><th>Provider</th><th>Status</th><th>Observed</th><th style="text-align:right;">Action</th>' +
+    '</tr></thead><tbody>' +
+    sources.map(s => {
+      const prov = String(s.provider || 'greenhouse').toLowerCase()
+      const num = parseJobCount(s.jobsObserved)
+      return '<tr>' +
+        '<td><span class="source-name">' + esc(s.name) + '</span><div class="source-url"><a href="' + esc(s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(s.url || s.token) + '</a></div></td>' +
+        '<td data-label="Provider"><span class="source-provider">' + esc(s.provider) + '</span></td>' +
+        '<td data-label="Status"><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
+        '<td data-label="Observed" class="source-num">' + num.toLocaleString() + '</td>' +
+        '<td style="text-align:right;"><button type="button" class="btn-sync" onclick="syncSource(\\'' + esc(s.token) + '\\', \\'' + esc(prov) + '\\', this)">Sync</button></td>' +
+        '</tr>'
+    }).join('') +
+    '</tbody></table>'
+}
+
+async function loadSources(forceFresh) {
+  if (!forceFresh && Array.isArray(window.__INITIAL_SOURCES__)) {
+    renderSourcesList(window.__INITIAL_SOURCES__)
+    window.__INITIAL_SOURCES__ = null
+    return
+  }
   const container = document.getElementById('sources-list')
   try {
-    const res = await fetch('/api/sources')
+    const res = await fetch(forceFresh ? '/api/sources?fresh=1' : '/api/sources', forceFresh ? { cache: 'no-store' } : undefined)
     if (!res.ok) throw new Error('HTTP ' + res.status)
     const data = await res.json()
-    const countEl = document.getElementById('src-count')
-    if (countEl) countEl.textContent = String(data.sources.length)
-    const totalEl = document.getElementById('src-total-jobs')
-    if (totalEl) {
-      const total = data.sources.reduce((acc, s) => acc + parseJobCount(s.jobsObserved), 0)
-      totalEl.textContent = total.toLocaleString()
-    }
-    container.innerHTML =
-      '<table class="sources-table"><thead><tr>' +
-      '<th>Source</th><th>Provider</th><th>Status</th><th>Observed</th><th style="text-align:right;">Action</th>' +
-      '</tr></thead><tbody>' +
-      data.sources.map(s => {
-        const prov = String(s.provider || 'greenhouse').toLowerCase()
-        const num = parseJobCount(s.jobsObserved)
-        return '<tr>' +
-          '<td><span class="source-name">' + esc(s.name) + '</span><div class="source-url"><a href="' + esc(s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(s.url || s.token) + '</a></div></td>' +
-          '<td data-label="Provider"><span class="source-provider">' + esc(s.provider) + '</span></td>' +
-          '<td data-label="Status"><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
-          '<td data-label="Observed" class="source-num">' + num.toLocaleString() + '</td>' +
-          '<td style="text-align:right;"><button type="button" class="btn-sync" onclick="syncSource(\\'' + esc(s.token) + '\\', \\'' + esc(prov) + '\\', this)">Sync</button></td>' +
-          '</tr>'
-      }).join('') +
-      '</tbody></table>'
+    renderSourcesList(data.sources || [])
   } catch (e) {
     container.innerHTML = '<p style="padding:1.5rem;color:var(--c-text-muted);">Failed to load sources.</p>'
   }
@@ -2144,7 +2172,7 @@ async function syncSource(token, provider, btn) {
     if (res.ok) {
       const data = await res.json()
       statusEl.textContent = 'Sync complete for ' + (data.provider || provider || 'board') + ':' + (data.boardToken || token) + ' — ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
-      loadSources()
+      loadSources(true)
     } else {
       statusEl.textContent = 'Sync failed: ' + (await res.text())
     }
@@ -2171,7 +2199,7 @@ async function addAndSyncSource() {
       const data = await res.json()
       statusEl.textContent = 'Connected ' + (data.provider || 'board') + ':' + data.boardToken + ' — ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
       input.value = ''
-      loadSources()
+      loadSources(true)
     } else {
       statusEl.textContent = 'Connect failed: ' + (await res.text())
     }
@@ -2180,7 +2208,7 @@ async function addAndSyncSource() {
   }
 }
 
-loadSources()
+loadSources(false)
 </script>
 </body>
 </html>`
@@ -3054,13 +3082,22 @@ window.addEventListener('DOMContentLoaded', () => {
 `
 
     if (isRead && url.pathname === '/sources') {
-      return htmlPageResponse(request, SOURCES_PAGE)
+      const initialSources = await getMergedSources(env)
+      const hydrated = SOURCES_PAGE.replace(
+        '<script>\nfunction esc(s)',
+        `<script>window.__INITIAL_SOURCES__=${JSON.stringify(initialSources).replace(/</g, '\\u003c')};</script>\n<script>\nfunction esc(s)`
+      )
+      return htmlPageResponse(request, hydrated)
     }
 
     if (request.method === 'GET' && url.pathname === '/api/sources') {
-      const sources = await getMergedSources(env)
+      const fresh = url.searchParams.get('fresh') === '1'
+      const sources = await getMergedSources(env, { fresh })
       return new Response(JSON.stringify({ sources }), {
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': fresh ? 'no-store' : 'public, max-age=15, stale-while-revalidate=60',
+        },
       })
     }
 

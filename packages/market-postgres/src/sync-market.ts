@@ -8,6 +8,8 @@
 import postgres from 'postgres'
 import {
   GreenhousePublicSource,
+  createBoardSource,
+  parseJobBoardInput,
   MarketIngestionEngine,
   MarketFeedService,
   DeclarativeMarketRecognizer,
@@ -17,12 +19,21 @@ import {
   assessOpportunityDescription,
   makeOpportunityId,
 } from '@provena/core'
+import type { JobBoardProvider } from '@provena/core'
 import {
   PostgresMarketOpportunityRepository,
   PostgresMarketPostingRepository,
   PostgresMarketModelStore,
   PostgresMarketAssessmentRepository,
+  PostgresObservationSourceRepository,
 } from './index.js'
+
+const VALID_PROVIDERS = new Set<JobBoardProvider>(['greenhouse', 'ashby', 'lever', 'workable', 'recruitee', 'rss'])
+
+function normalizeProvider(raw: string): JobBoardProvider | undefined {
+  const lower = raw.toLowerCase().trim() as JobBoardProvider
+  return VALID_PROVIDERS.has(lower) ? lower : undefined
+}
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL
@@ -31,57 +42,92 @@ async function main() {
     process.exit(1)
   }
 
-  const sql = postgres(databaseUrl, { max: 1 })
+  const sql = postgres(databaseUrl, { max: 5 })
   try {
     const oppRepo = new PostgresMarketOpportunityRepository(sql)
     const postRepo = new PostgresMarketPostingRepository(sql)
     const modelStore = new PostgresMarketModelStore(sql)
+    const assessmentRepo = new PostgresMarketAssessmentRepository(sql)
+    const sourceRepo = new PostgresObservationSourceRepository(sql)
+
     const composedK = composeKnowledge(...PROMOTED_OPERATIONAL_KNOWLEDGE)
     const recognizer = new DeclarativeMarketRecognizer(composedK)
-
     const engine = new MarketIngestionEngine(oppRepo, postRepo, modelStore, recognizer)
     const feedService = new MarketFeedService(postRepo, engine)
-
-    const source = new GreenhousePublicSource('stripe', { maxSizeBytes: 10 * 1024 * 1024 })
-    const registration = {
-      id: 'stripe-board',
-      sourceType: 'greenhouse' as const,
-      source,
-      sourceBoardId: 'stripe',
-    }
-
-    const result = await feedService.syncSource(registration, {
-      now: new Date().toISOString(),
-      marketKnowledgeVersion: composedK.version,
-      recognitionOrder: 100,
-    })
-
-    console.log(JSON.stringify(result.ingestResult, null, 2))
-
-    // CARD-028: materialize opportunity_assessments for every opportunity
-    // this run saw. affectedOpportunityIds (MarketFeedService) marks a
-    // posting affected whenever its lastSeenAt advances to this run's
-    // `now` -- which reconcilePostingStatus does for every currently-seen
-    // posting, not only new/content-changed ones (verified against
-    // production: a steady-state run with 0 newly-added/updated postings
-    // still returned all 584 as affected) -- so in practice this reassesses
-    // the full board each run, not a true content diff. Uses the one
-    // shared on-demand-assessment contract (assessOpportunityDescription)
-    // that /api/opportunities/ingest also calls, so "needs-attention" is
-    // decided identically regardless of which path ingested the item.
-    const assessmentRepo = new PostgresMarketAssessmentRepository(sql)
     const profile = getEmbeddedProfile()
-    const assessedAt = new Date().toISOString()
-    let materialized = 0
-    for (const opportunityId of result.affectedOpportunityIds) {
-      const postings = await postRepo.listByOpportunity(makeOpportunityId(opportunityId))
-      const posting = postings[0]
-      if (!posting) continue
-      const record = assessOpportunityDescription(opportunityId, posting.rawDescription, profile, recognizer, assessedAt)
-      await assessmentRepo.saveAssessment(record)
-      materialized++
+
+    const registered = await sourceRepo.list('valentin')
+    const activeSources = registered.length > 0
+      ? registered.filter(s => s.status.toLowerCase() !== 'paused')
+      : [{
+          id: 'stripe',
+          profileId: 'valentin',
+          name: 'Stripe Careers',
+          provider: 'Greenhouse',
+          url: 'https://boards.greenhouse.io/stripe',
+          status: 'Watching',
+          jobsObserved: 0,
+        }]
+
+    console.log(`Syncing ${activeSources.length} active observation source(s)...`)
+
+    for (const src of activeSources) {
+      try {
+        const explicitProvider = normalizeProvider(src.provider)
+        const parsed = parseJobBoardInput(src.url || src.id, explicitProvider)
+        const source = parsed.provider === 'greenhouse'
+          ? new GreenhousePublicSource(parsed.boardToken, { maxSizeBytes: 10 * 1024 * 1024 })
+          : createBoardSource(
+              parsed.provider,
+              parsed.provider === 'rss' ? parsed.canonicalUrl : parsed.boardToken,
+              { maxSizeBytes: 10 * 1024 * 1024 },
+            )
+
+        const registration = {
+          id: `${parsed.provider}-${parsed.boardToken}`,
+          sourceType: parsed.provider,
+          source,
+          sourceBoardId: parsed.boardToken,
+        }
+
+        const result = await feedService.syncSource(registration, {
+          now: new Date().toISOString(),
+          marketKnowledgeVersion: composedK.version,
+          recognitionOrder: 100,
+        })
+
+        console.log(`[${parsed.provider}:${parsed.boardToken}]`, JSON.stringify(result.ingestResult))
+
+        await sourceRepo.upsert({
+          id: src.id,
+          profileId: src.profileId,
+          name: src.name,
+          provider: src.provider,
+          url: src.url,
+          status: src.status,
+          jobsObserved: result.ingestResult.totalIngested,
+        })
+
+        // CARD-028: materialize opportunity_assessments for every affected opportunity.
+        const assessedAt = new Date().toISOString()
+        const CONCURRENCY = 10
+        let materialized = 0
+        for (let i = 0; i < result.affectedOpportunityIds.length; i += CONCURRENCY) {
+          const batch = result.affectedOpportunityIds.slice(i, i + CONCURRENCY)
+          await Promise.all(batch.map(async (opportunityId) => {
+            const postings = await postRepo.listByOpportunity(makeOpportunityId(opportunityId))
+            const posting = postings[0]
+            if (!posting) return
+            const record = assessOpportunityDescription(opportunityId, posting.rawDescription, profile, recognizer, assessedAt)
+            await assessmentRepo.saveAssessment(record)
+            materialized++
+          }))
+        }
+        console.log(`[${parsed.provider}:${parsed.boardToken}] Materialized ${materialized} assessment(s).`)
+      } catch (err) {
+        console.error(`[${src.provider}:${src.id}] Sync failed:`, err instanceof Error ? err.message : String(err))
+      }
     }
-    console.log(`Materialized ${materialized} assessment(s) for ${result.affectedOpportunityIds.length} affected opportunity(ies).`)
   } finally {
     await sql.end()
   }

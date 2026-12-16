@@ -1,5 +1,5 @@
 /// <reference types="@cloudflare/workers-types" />
-import { renderAppShell, APP_SHELL_CSS, THEME_INIT_SCRIPT } from './shell.js'
+import { renderAppShell, APP_SHELL_CSS, THEME_INIT_SCRIPT, FONTS_HEAD } from './shell.js'
 import { computeCareerCompass, narrateCompass, cvReadiness } from './compass.js'
 import {
   profileToTimeline,
@@ -125,72 +125,339 @@ async function recordEvent(env: Env, name: EventName) {
 }
 
 const PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
 <title>Provena — Professional Journey</title>
 <style>
 ${APP_SHELL_CSS}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-page-bg); color: var(--c-text); }
-.hero { padding: 0.5rem 0 1rem; }
-h1 { font-size: 1.125rem; font-weight: 700; }
-.subtitle { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
+.hero { padding: 0; }
 section { margin-top: 1.5rem; }
 section:first-child { margin-top: 0; }
-h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-faint); margin-bottom: 0.5rem; }
-.chapter { background: var(--c-accent-bg); color: var(--c-white); border-radius: 0.75rem; padding: 1.25rem; }
-.chapter .kicker { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.7); }
-.chapter .role { font-size: 1.25rem; font-weight: 700; margin-top: 0.25rem; }
-.chapter .org { color: rgba(255,255,255,0.85); font-size: 0.875rem; }
-.chapter .meta { color: rgba(255,255,255,0.7); font-size: 0.875rem; margin-top: 0.5rem; }
-.chapter .continue { margin-top: 1rem; width: 100%; padding: 0.75rem; min-height: 44px; font-size: 0.875rem; font-weight: 600; background: var(--c-surface); color: var(--c-text); border: none; border-radius: 0.5rem; cursor: pointer; }
-.compass { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 0.875rem; }
-.compass .status { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 0.375rem; }
-.compass .status::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #2e7d32; flex: 0 0 auto; }
-.compass .status.warn::before { background: #b26a00; }
+h2 {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-muted);
+  margin-bottom: 0.625rem;
+}
+.chapter {
+  background: #0b0d10;
+  color: #f1f4f8;
+  border: 1px solid #242a33;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.chapter-top {
+  padding: 1.25rem 1.375rem;
+  border-bottom: 1px dashed #323946;
+}
+.chapter .role { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; line-height: 1.2; }
+.chapter .org { color: #c4ccd6; font-size: 0.9375rem; margin-top: 0.25rem; }
+.chapter-foot {
+  padding: 0.875rem 1.375rem 1.125rem;
+  background: #14181f;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+}
+.chapter .meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #9ba4b0;
+  font-variant-numeric: tabular-nums;
+}
+.chapter .continue {
+  width: auto;
+  margin-top: 0;
+  padding: 0.625rem 1.125rem;
+  min-height: 40px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: #ffffff;
+  color: #0b0d10;
+  border: 1px solid #ffffff;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+.chapter .continue:hover { background: #e6e8eb; }
+
+.compass {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 1.125rem 1.25rem;
+}
+.compass .status {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--c-text);
+}
+.compass .status::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--gb-apply);
+  flex: 0 0 auto;
+}
+.compass .status.warn::before { background: var(--gb-alert); }
 .compass .status.neutral::before { background: var(--c-text-faint); }
-.compass .headline { font-size: 0.9rem; line-height: 1.6; color: var(--c-text-muted); margin-top: 0.375rem; }
-.compass .fact { margin-top: 0.75rem; }
-.compass .label { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-faint); }
-.compass ul { margin: 0.25rem 0 0 1.125rem; }
-.compass li { font-size: 0.875rem; color: var(--c-text-muted); }
+.compass .headline { font-size: 0.9375rem; line-height: 1.55; color: var(--c-text-muted); margin-top: 0.5rem; }
+.compass .fact {
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--c-border);
+}
+.compass .label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+}
+.compass ul { margin: 0.375rem 0 0 1.125rem; }
+.compass li { font-size: 0.875rem; color: var(--c-text-muted); margin-bottom: 0.25rem; }
 .compass .fact p { font-size: 0.875rem; color: var(--c-text-muted); margin-top: 0.25rem; }
-.compass details { margin-top: 0.75rem; }
-.compass details summary { font-size: 0.8125rem; color: var(--c-text-muted); }
+.compass details { margin-top: 0.875rem; padding-top: 0.75rem; border-top: 1px solid var(--c-border); }
+.compass details summary {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--c-text-muted);
+}
 .compass details ul { margin: 0.5rem 0 0 1.125rem; }
-.market-banner { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 0.875rem; }
-.market-banner .header { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-muted); display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
-.market-banner .pulse { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #2e7d32; box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.4); animation: pulse-ring 2s infinite; display: inline-block; }
-@keyframes pulse-ring { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(46, 125, 50, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(46, 125, 50, 0); } }
-.market-banner .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
-.market-banner .stat-box { background: var(--c-surface-hover); border: 1px solid var(--c-surface-hover); border-radius: 0.375rem; padding: 0.5rem; }
-.market-banner .stat-val { font-size: 1.125rem; font-weight: 700; color: var(--c-text); }
-.market-banner .stat-lbl { font-size: 0.6875rem; color: var(--c-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.market-banner .action { margin-top: 0.75rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.8125rem; border-top: 1px solid var(--c-surface-hover); padding-top: 0.5rem; }
-.market-banner .action a { color: var(--c-text); font-weight: 600; text-decoration: none; }
+
+.market-banner {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.market-banner .header {
+  padding: 0.75rem 1rem;
+  background: var(--c-surface-hover);
+  border-bottom: 1px solid var(--c-border);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.market-banner .pulse {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--gb-apply);
+  display: inline-block;
+}
+.market-banner .stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.market-banner .stat-box {
+  padding: 0.875rem 1rem;
+  border-right: 1px dashed var(--c-border-strong);
+}
+.market-banner .stat-box:last-child { border-right: none; }
+.market-banner .stat-val {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+}
+.market-banner .stat-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--c-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 0.125rem;
+}
+.market-banner .action {
+  padding: 0.75rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-hover);
+}
+.market-banner .action.has-attention { background: var(--gb-alert-tint); }
+.market-banner .attention-pill {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  border: 1px solid var(--c-border-strong);
+  padding: 0.2rem 0.5rem;
+  border-radius: 2px;
+}
+.market-banner .attention-pill.active {
+  background: var(--gb-alert);
+  color: var(--gb-alert-ink);
+  border-color: var(--gb-alert-border);
+}
+.market-banner .action a {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--c-text);
+  text-decoration: none;
+}
 .market-banner .action a:hover { text-decoration: underline; }
-.experience { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 0.875rem; margin-bottom: 0.5rem; }
-.experience .role { font-weight: 600; font-size: 1rem; }
-.experience .org { color: var(--c-text-muted); font-size: 0.875rem; }
-.experience .dates { color: var(--c-text-faint); font-size: 0.75rem; }
-.experience .hitos { color: var(--c-text-faint); font-size: 0.75rem; margin-top: 0.25rem; }
-.experience .caps { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.tag { background: var(--c-surface-hover); color: var(--c-text-muted); font-size: 0.75rem; padding: 0.125rem 0.5rem; border-radius: 999px; }
-.ok { color: #2e7d32; font-size: 0.875rem; }
-details summary { cursor: pointer; font-size: 0.8125rem; color: var(--c-text-muted); padding: 0.25rem 0; }
-.capture { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 0.75rem; margin-bottom: 0.5rem; }
-.capture p { font-size: 0.875rem; }
-.capture time { color: var(--c-text-faint); font-size: 0.75rem; }
-button { width: 100%; padding: 0.75rem; min-height: 44px; font-size: 1rem; font-weight: 500; background: var(--c-accent-bg); color: var(--c-white); border: none; border-radius: 0.5rem; cursor: pointer; margin-top: 0.75rem; }
-button:active { opacity: 0.8; }
+
+.experience {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.125rem;
+  margin-bottom: 0.625rem;
+}
+.experience .role { font-weight: 700; font-size: 1rem; color: var(--c-text); }
+.experience .org { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
+.experience .dates {
+  font-family: var(--font-mono);
+  color: var(--c-text-faint);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.25rem;
+}
+.experience .hitos { font-family: var(--font-mono); color: var(--c-text-faint); font-size: 0.75rem; margin-top: 0.25rem; }
+.experience .caps { margin-top: 0.625rem; display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.tag {
+  background: var(--c-surface-hover);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 2px;
+}
+.ok {
+  font-family: var(--font-mono);
+  color: var(--gb-apply);
+  font-size: 0.8125rem;
+  background: var(--gb-apply-bg);
+  border: 1px solid var(--gb-apply-border);
+  border-radius: var(--radius-sm);
+  padding: 0.625rem 0.875rem;
+}
+details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+  padding: 0.5rem 0;
+}
+.capture {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.5rem;
+}
+.capture p { font-size: 0.9rem; color: var(--c-text); }
+.capture time {
+  display: block;
+  margin-top: 0.375rem;
+  font-family: var(--font-mono);
+  color: var(--c-text-faint);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.composer {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+button {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  border: 1px solid var(--c-accent-bg);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  margin-top: 0.75rem;
+  transition: background 140ms ease;
+}
+button:hover { background: var(--c-accent-bg-hover); }
 .action-bar button { margin-top: 0; }
-textarea { width: 100%; min-height: 5rem; font-size: 1rem; padding: 0.75rem; border: 1px solid var(--c-border-strong); border-radius: 0.5rem; resize: vertical; font-family: inherit; }
-.quick { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.quick button { width: auto; min-height: 44px; padding: 0.5rem 0.75rem; font-size: 0.875rem; background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border-strong); margin: 0; }
-#status { margin-top: 0.75rem; font-size: 0.875rem; color: var(--c-text-muted); }
+textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  font-size: 0.9375rem;
+  padding: 0.75rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  resize: vertical;
+  font-family: var(--font-sans);
+  margin-top: 0.625rem;
+}
+.quick { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.quick button {
+  width: auto;
+  min-height: 36px;
+  padding: 0.375rem 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+  margin: 0;
+}
+.quick button:hover { border-color: var(--c-text); background: var(--c-surface); }
+#status { margin-top: 0.625rem; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--c-text-muted); }
 .hidden { display: none; }
 </style>
+</head>
+<body>
 ${renderAppShell(
   'story',
   '<div class="hero">' +
@@ -202,25 +469,30 @@ ${renderAppShell(
   '<section>' +
   '<h2>Current chapter</h2>' +
   '<div class="chapter" id="chapter">' +
-  '<div class="kicker">Now</div>' +
+  '<div class="chapter-top">' +
   '<div class="role" id="chapter-role"></div>' +
   '<div class="org" id="chapter-org"></div>' +
+  '</div>' +
+  '<div class="chapter-foot">' +
   '<div class="meta" id="chapter-meta"></div>' +
   '<button class="continue" onclick="chapterClick()">Continue this story</button>' +
   '</div>' +
+  '</div>' +
   '</section>' +
   '<section id="add-form" class="hidden">' +
+  '<div class="composer">' +
   '<div class="quick" id="quick"></div>' +
   '<textarea id="content" placeholder="I just..."></textarea>' +
   '<div class="action-bar">' +
   '<button onclick="save()">Add to my story</button>' +
   '</div>' +
   '<p id="status"></p>' +
+  '</div>' +
   '</section>' +
   '<section>' +
   '<h2>Recent evidence</h2>' +
   '<div id="captures"></div>' +
-  '<p id="captures-empty" class="hidden ok">✓ Story is up to date. Nothing pending.</p>' +
+  '<p id="captures-empty" class="hidden ok">Story is up to date. Nothing pending.</p>' +
   '</section>' +
   '<section>' +
   '<details>' +
@@ -235,11 +507,11 @@ ${renderAppShell(
   '<div class="market-banner">' +
   '<div class="header"><span class="pulse"></span><span>Continuous Observation</span></div>' +
   '<div class="stats">' +
-  '<div class="stat-box"><div class="stat-val">4 Feeds</div><div class="stat-lbl">Active Sources</div></div>' +
-  '<div class="stat-box"><div class="stat-val">1,284</div><div class="stat-lbl">Observed Roles</div></div>' +
+  '<div class="stat-box"><div class="stat-val" id="home-sources-count">–</div><div class="stat-lbl">Active Sources</div></div>' +
+  '<div class="stat-box"><div class="stat-val" id="home-observed-count">–</div><div class="stat-lbl">Observed Roles</div></div>' +
   '</div>' +
-  '<div class="action">' +
-  '<span style="color:#2e7d32; font-weight:600; font-size:0.75rem;">3 require attention</span>' +
+  '<div class="action" id="home-market-action">' +
+  '<span class="attention-pill" id="home-attention-pill">0 require attention</span>' +
   '<a href="/opportunities">Open Inbox →</a>' +
   '</div>' +
   '</div>' +
@@ -262,7 +534,7 @@ const current = timeline.experiences.find(e => !e.end)
 document.getElementById('chapter-role').textContent = current.title
 document.getElementById('chapter-org').textContent = current.organization
 document.getElementById('chapter-meta').innerHTML =
-  (current.hitos || 0) + (current.hitos === 1 ? ' milestone' : ' milestones') + ' · Last evolution: <span id="last-evo">…</span>'
+  'Active · ' + (current.hitos || 0) + (current.hitos === 1 ? ' milestone' : ' milestones') + ' · Last evolution: <span id="last-evo">…</span>'
 
 document.getElementById('experiences-summary').textContent =
   'See full story (' + timeline.experiences.length + ' experiences)'
@@ -346,7 +618,7 @@ async function save() {
     body: JSON.stringify({ content }),
   })
   if (res.ok) {
-    document.getElementById('status').textContent = '✓ Added to your story'
+    document.getElementById('status').textContent = 'Added to your story.'
     document.getElementById('content').value = ''
     fire('capture_created')
     loadCaptures()
@@ -355,9 +627,43 @@ async function save() {
   }
 }
 
+async function loadMarketSummary() {
+  try {
+    const [srcRes, oppRes] = await Promise.all([
+      fetch('/api/sources'),
+      fetch('/api/opportunities?tab=needs-attention&limit=1'),
+    ])
+    if (srcRes.ok) {
+      const srcData = await srcRes.json()
+      const sources = Array.isArray(srcData.sources) ? srcData.sources : []
+      const countEl = document.getElementById('home-sources-count')
+      if (countEl) countEl.textContent = sources.length + (sources.length === 1 ? ' Feed' : ' Feeds')
+      const obsEl = document.getElementById('home-observed-count')
+      if (obsEl) {
+        const total = sources.reduce((acc, s) => acc + (Number(String(s.jobsObserved).replace(/,/g, '')) || 0), 0)
+        obsEl.textContent = total.toLocaleString()
+      }
+    }
+    if (oppRes.ok) {
+      const oppData = await oppRes.json()
+      const att = (oppData.counts && oppData.counts['needs-attention']) || 0
+      const pill = document.getElementById('home-attention-pill')
+      const actionBar = document.getElementById('home-market-action')
+      if (pill) {
+        pill.textContent = att + (att === 1 ? ' requires attention' : ' require attention')
+        pill.classList.toggle('active', att > 0)
+      }
+      if (actionBar) actionBar.classList.toggle('has-attention', att > 0)
+    }
+  } catch {}
+}
+
 loadCaptures()
+loadMarketSummary()
 fire('timeline_open')
-</script>`
+</script>
+</body>
+</html>`
 
 const markdownRenderer = new MarkdownResumeRenderer()
 const htmlRenderer = new HtmlResumeRenderer()
@@ -369,24 +675,91 @@ const SUGGESTIONS = {
 }
 
 const CV_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
 <title>Provena — Identity</title>
 <style>
 ${APP_SHELL_CSS}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-page-bg); color: var(--c-text); }
 .cv-workspace { display: flex; gap: 1.5rem; width: 100%; }
-.cv-workspace-sidebar { width: 340px; flex-shrink: 0; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 1.5rem; overflow-y: auto; }
-.cv-canvas { flex: 1; min-width: 0; padding: 1rem; overflow: auto; display: flex; justify-content: center; align-items: flex-start; }
-.cv-sheet { background: var(--c-surface); box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05); max-width: 100%; }
-.canonical-banner { background: var(--c-surface); border: 1px solid var(--c-border); border-left: 4px solid var(--c-accent-bg); border-radius: 0.375rem; padding: 0.75rem 1rem; margin-top: 0.75rem; }
-.canonical-badge { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--c-text); display: inline-block; margin-bottom: 0.25rem; }
-.canonical-banner p { font-size: 0.8125rem; color: var(--c-text-muted); line-height: 1.4; }
-.identity-health { background: var(--c-surface-hover); border: 1px solid var(--c-border); border-radius: 0.375rem; padding: 0.75rem; margin-bottom: 1.25rem; }
-.identity-health .health-title { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-muted); font-weight: 700; margin-bottom: 0.375rem; }
-.identity-health .health-item { font-size: 0.8125rem; color: var(--c-text-muted); margin-top: 0.25rem; }
+.cv-workspace .cv-workspace-sidebar {
+  flex: 0 0 340px;
+  width: 340px;
+  max-width: 340px;
+  flex-shrink: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+.cv-canvas {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: auto;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+.cv-sheet {
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid var(--c-border);
+  box-shadow: 0 8px 24px rgba(11, 13, 16, 0.08);
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.canonical-banner {
+  background: var(--c-surface-hover);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  margin-top: 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+}
+.canonical-badge {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  background: #0b0d10;
+  color: #ffd400;
+  padding: 0.2rem 0.5rem;
+  border-radius: 2px;
+  display: inline-block;
+}
+.canonical-banner p { font-size: 0.8125rem; color: var(--c-text-muted); line-height: 1.45; }
+.identity-health {
+  background: var(--c-surface-hover);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.875rem;
+  margin-bottom: 1.125rem;
+}
+.identity-health .health-title {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+  font-weight: 700;
+  margin-bottom: 0.375rem;
+}
+.identity-health .health-item {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--gb-apply);
+  margin-top: 0.25rem;
+}
 
 @container page (max-width: 63.9375rem) {
   .cv-workspace-sidebar { display: none; }
@@ -402,26 +775,118 @@ body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-pa
   .app-header, .site-nav, .cv-action-bar, .cv-workspace-sidebar, .bottom-sheet, .bottom-sheet-overlay { display: none !important; }
   .cv-workspace { display: block; }
   .cv-canvas { display: contents; padding: 0; margin: 0; background: none; }
-  .cv-sheet { display: contents; box-shadow: none; padding: 0; margin: 0; background: none; transform: none; }
+  .cv-sheet { display: contents; box-shadow: none; border: none; padding: 0; margin: 0; background: none; transform: none; }
 }
 
 ${htmlRenderer.renderStyles()}
 
-h1 { font-size: 1.125rem; font-weight: 700; }
-.subtitle { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
-label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-faint); margin: 1rem 0 0.25rem; }
-input, select { width: 100%; padding: 0.5rem; font-size: 0.875rem; border: 1px solid var(--c-border-strong); border-radius: 0.375rem; font-family: inherit; }
+label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+  margin: 1rem 0 0.375rem;
+}
+input, select {
+  width: 100%;
+  padding: 0.5625rem 0.625rem;
+  font-size: 0.875rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+}
 .check { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.check label { display: flex; align-items: center; gap: 0.25rem; text-transform: none; letter-spacing: 0; color: var(--c-text-muted); font-size: 0.8125rem; background: var(--c-surface-hover); border-radius: 999px; padding: 0.25rem 0.625rem; margin: 0; }
-.check input { width: auto; }
-button { width: 100%; padding: 0.625rem; font-size: 0.875rem; font-weight: 600; background: var(--c-accent-bg); color: var(--c-white); border: none; border-radius: 0.5rem; cursor: pointer; margin-top: 1rem; }
+.check label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--c-text);
+  font-size: 0.8125rem;
+  background: var(--c-surface-hover);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.625rem;
+  margin: 0;
+  cursor: pointer;
+}
+.check input { width: auto; accent-color: #0b0d10; }
+button {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  min-height: 40px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  border: 1px solid var(--c-accent-bg);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  margin-top: 0.875rem;
+}
+button:hover { background: var(--c-accent-bg-hover); }
+.btn-secondary {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+}
+.btn-secondary:hover { border-color: var(--c-text); background: var(--c-surface); }
 .action-bar button { margin-top: 0; }
-pre { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 0.875rem; font-size: 0.8125rem; white-space: pre-wrap; margin-top: 0.75rem; max-height: 24rem; overflow: auto; }
-.meta { background: #fffbe6; border: 1px solid #e6d98a; border-radius: 0.5rem; padding: 0.625rem; font-size: 0.8125rem; color: #6b5b00; margin-top: 1rem; display: none; }
+pre {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  padding: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  margin-top: 0.75rem;
+  max-height: 24rem;
+  overflow: auto;
+}
+.meta {
+  background: var(--gb-alert-tint);
+  border: 1px solid var(--gb-alert-border);
+  border-radius: var(--radius-sm);
+  padding: 0.625rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--gb-alert-text);
+  margin-top: 0.875rem;
+  display: none;
+}
+.meta.meta-neutral {
+  background: var(--c-surface-hover);
+  border-color: var(--c-border);
+  color: var(--c-text-muted);
+}
 .row { display: flex; gap: 0.5rem; }
 .row button { flex: 1; }
-.your-cv { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-faint); margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--c-border); }
+.your-cv {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--c-border-strong);
+}
 </style>
+</head>
+<body>
 ${renderAppShell(
   'prepare',
   '<div class="page-header">' +
@@ -436,9 +901,9 @@ ${renderAppShell(
   '<aside class="cv-workspace-sidebar">' +
   '<div class="identity-health">' +
   '<div class="health-title">Identity Health</div>' +
-  '<div class="health-item ok">✓ 100% evidence-backed capabilities</div>' +
-  '<div class="health-item ok">✓ 4 active market feeds connected</div>' +
-  '<div class="health-item ok">✓ 1,284 opportunities evaluated</div>' +
+  '<div class="health-item">100% evidence-backed capabilities</div>' +
+  '<div class="health-item">' + profile.identity.experienceIds.length + ' verified career records</div>' +
+  '<div class="health-item">Canonical YAML synchronized</div>' +
   '</div>' +
   '<section>' +
   '<label for="role">Projection Target Role</label>' +
@@ -468,12 +933,12 @@ ${renderAppShell(
   '<label>Recommended focus (derived from Compass strengths)</label>' +
   '<div class="check" id="caps"></div>' +
   '</section>' +
-  '<div class="meta" id="meta"></div>' +
+  '<div class="meta meta-neutral" id="meta"></div>' +
   '<div class="meta" id="readiness"></div>' +
   '<div class="your-cv">Export</div>' +
   '<div class="row">' +
   '<button onclick="exportPdf()">Download PDF</button>' +
-  '<button onclick="exportJsonResume()" style="background:var(--c-surface-hover); color:var(--c-text); border:1px solid var(--c-border-strong);">JSON Resume</button>' +
+  '<button class="btn-secondary" onclick="exportJsonResume()">JSON Resume</button>' +
   '</div>' +
   '</aside>' +
   '<main class="cv-canvas">' +
@@ -482,7 +947,7 @@ ${renderAppShell(
   '</div>' +
   '<div class="action-bar cv-action-bar">' +
   '<div class="row">' +
-  '<button type="button" onclick="openCustomize()" style="background:var(--c-surface-hover); color:var(--c-text); border:1px solid var(--c-border-strong);">Projection Settings</button>' +
+  '<button type="button" class="btn-secondary" onclick="openCustomize()">Projection Settings</button>' +
   '<button type="button" onclick="exportPdf()">Download PDF</button>' +
   '</div>' +
   '</div>' +
@@ -490,7 +955,7 @@ ${renderAppShell(
   '<div class="bottom-sheet">' +
   '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">' +
   '<h2 style="font-size:1rem;font-weight:700;">Projection Settings</h2>' +
-  '<button type="button" onclick="closeCustomize()" style="width:auto;margin-top:0;padding:0.375rem 0.75rem;background:var(--c-border);color: var(--c-text);">Done</button>' +
+  '<button type="button" class="btn-secondary" onclick="closeCustomize()" style="width:auto;margin-top:0;padding:0.375rem 0.75rem;">Done</button>' +
   '</div>' +
   '<section>' +
   '<label for="role">Target role</label>' +
@@ -520,7 +985,7 @@ ${renderAppShell(
   '<label>Recommended focus (derived from Compass strengths)</label>' +
   '<div class="check" id="caps-bs"></div>' +
   '</section>' +
-  '<div class="meta" id="meta"></div>' +
+  '<div class="meta meta-neutral" id="meta"></div>' +
   '<div class="meta" id="readiness"></div>' +
   '</div>'
 )}
@@ -617,7 +1082,7 @@ async function preview() {
     meta.style.display = parts.length ? 'block' : 'none'
   })
   document.querySelectorAll('#readiness').forEach(readiness => {
-    readiness.textContent = lastResult.readiness ? '⚠ ' + lastResult.readiness : ''
+    readiness.textContent = lastResult.readiness ? 'Notice: ' + lastResult.readiness : ''
     readiness.style.display = lastResult.readiness ? 'block' : 'none'
   })
 }
@@ -679,42 +1144,156 @@ document.querySelectorAll('#role').forEach(el => el.addEventListener('input', pr
 
 preview()
 </script>
+</body>
+</html>
 `
 
 const EVALUATE_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
 <title>Provena — Evaluate</title>
 <style>
 ${APP_SHELL_CSS}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-page-bg); color: var(--c-text); }
-h1 { font-size: 1.125rem; font-weight: 700; }
-.subtitle { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
-label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-faint); margin: 1rem 0 0.25rem; }
-textarea { width: 100%; min-height: 12rem; font-size: 0.875rem; padding: 0.75rem; border: 1px solid var(--c-border-strong); border-radius: 0.5rem; resize: vertical; font-family: inherit; }
-select { width: 100%; padding: 0.625rem; font-size: 0.875rem; border: 1px solid var(--c-border-strong); border-radius: 0.375rem; background: var(--c-surface); }
-button { width: 100%; padding: 0.75rem; min-height: 44px; font-size: 0.875rem; font-weight: 600; background: var(--c-accent-bg); color: var(--c-white); border: none; border-radius: 0.5rem; cursor: pointer; margin-top: 1rem; }
+label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+  margin: 1rem 0 0.375rem;
+}
+.eval-panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 1.125rem 1.25rem;
+}
+.eval-panel label:first-child { margin-top: 0; }
+.url-row { display: flex; gap: 0.5rem; }
+.url-row input {
+  flex: 1;
+  padding: 0.625rem 0.75rem;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-family: var(--font-sans);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+textarea {
+  width: 100%;
+  min-height: 12rem;
+  font-size: 0.9rem;
+  padding: 0.75rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  resize: vertical;
+  font-family: var(--font-sans);
+}
+select {
+  width: 100%;
+  padding: 0.625rem;
+  font-size: 0.875rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+button {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  border: 1px solid var(--c-accent-bg);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  margin-top: 0.875rem;
+}
+button:hover { background: var(--c-accent-bg-hover); }
 .action-bar button { margin-top: 0; }
-.card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 1rem; margin-top: 1rem; }
-.card .verdict { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.02em; display: inline-block; padding: 0.25rem 0.625rem; border-radius: 0.25rem; margin-bottom: 0.5rem; }
-.card .verdict.strong-candidate { background: #e8f5e9; color: #1b5e20; }
-.card .verdict.consider { background: #fff3e0; color: #e65100; }
-.card .verdict.abstain { background: #ede7f6; color: #4a148c; }
-.card .verdict.skip { background: #ffebee; color: #b71c1c; }
-.card h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-faint); margin-top: 1.25rem; border-bottom: 1px solid var(--c-border); padding-bottom: 0.25rem; }
-.card ul { margin: 0.5rem 0 0 1.25rem; }
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 1.125rem 1.25rem;
+}
+.card .verdict {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: inline-block;
+  padding: 0.3rem 0.65rem;
+  border-radius: 2px;
+  margin-bottom: 0.5rem;
+}
+.card .verdict.strong-candidate { background: var(--gb-apply-bg); color: var(--gb-apply); border: 1px solid var(--gb-apply-border); }
+.card .verdict.consider { background: var(--gb-alert); color: var(--gb-alert-ink); border: 1px solid var(--gb-alert-border); }
+.card .verdict.abstain { background: var(--gb-abstain-bg); color: var(--gb-abstain); border: 1px solid var(--gb-abstain-border); }
+.card .verdict.skip { background: var(--gb-danger-bg); color: var(--gb-danger); border: 1px solid var(--gb-danger-border); }
+.card h3 {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+  margin-top: 1.25rem;
+  border-bottom: 1px dashed var(--c-border-strong);
+  padding-bottom: 0.375rem;
+}
+.card ul { margin: 0.5rem 0 0 1.125rem; }
 .card li { font-size: 0.875rem; color: var(--c-text-muted); margin-bottom: 0.5rem; }
-.card .trace { font-size: 0.8125rem; color: var(--c-text-muted); margin-top: 0.25rem; background: var(--c-surface-hover); padding: 0.375rem 0.5rem; border-radius: 0.25rem; border-left: 3px solid var(--c-border-strong); }
+.card .trace {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--c-text-muted);
+  margin-top: 0.375rem;
+  background: var(--c-surface-hover);
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border);
+}
 .meta { color: var(--c-text-muted); font-size: 0.8125rem; margin-top: 0.5rem; }
 .pill-grid { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
-.pill { font-size: 0.75rem; background: var(--c-surface-hover); border: 1px solid var(--c-border); padding: 0.25rem 0.5rem; border-radius: 0.25rem; }
-.badge { display: inline-block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 0.125rem 0.375rem; border-radius: 0.2rem; }
-.badge.direct { background: #e8f5e9; color: #2e7d32; }
-.badge.adjacent { background: #e3f2fd; color: #1565c0; }
-.badge.uncertain { background: #fff8e1; color: #f57f17; }
+.pill {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background: var(--c-surface-hover);
+  border: 1px solid var(--c-border);
+  padding: 0.2rem 0.5rem;
+  border-radius: 2px;
+}
+.badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.125rem 0.375rem;
+  border-radius: 2px;
+}
+.badge.direct { background: var(--gb-apply-bg); color: var(--gb-apply); }
+.badge.adjacent { background: var(--c-surface-hover); color: var(--c-text); }
+.badge.uncertain { background: var(--gb-alert-tint); color: var(--gb-alert-text); }
 </style>
+</head>
+<body>
 ${renderAppShell(
   'evaluate',
   '<div class="page-header">' +
@@ -722,10 +1301,10 @@ ${renderAppShell(
   '<p class="subtitle">O1.1 Opportunity Ingestion: Paste a job description or enter a job posting URL</p>' +
   '</div>',
   '<div class="split-view" style="--split-threshold: 54rem;">' +
-  '<div>' +
+  '<div class="eval-panel">' +
   '<label for="jobUrl">Job Posting URL (O1.1 Ingestion)</label>' +
-  '<div style="display:flex;gap:0.5rem;margin-top:0.25rem;">' +
-  '<input id="jobUrl" type="url" placeholder="https://boards.greenhouse.io/..." style="flex:1;padding:0.625rem;font-size:0.875rem;border:1px solid var(--c-border-strong);border-radius:0.375rem;">' +
+  '<div class="url-row">' +
+  '<input id="jobUrl" type="url" placeholder="https://boards.greenhouse.io/...">' +
   '<button style="width:auto;margin-top:0;padding:0.625rem 1rem;" onclick="evaluateUrl()">Fetch & Evaluate</button>' +
   '</div>' +
   '<label for="jd">Or Paste Job Description</label>' +
@@ -735,7 +1314,7 @@ ${renderAppShell(
   '</div>' +
   '</div>' +
   '<div>' +
-  '<div id="result"></div>' +
+  '<div id="result"><div class="card"><p class="meta" style="margin-top:0;">Enter a URL or paste a job description to run the deterministic evaluation protocol.</p></div></div>' +
   '</div>' +
   '</div>'
 )}
@@ -745,13 +1324,13 @@ let lastEv = null
 async function evaluateUrl() {
   const url = document.getElementById('jobUrl').value.trim()
   if (!url) return
-  result.innerHTML = '<p class="meta">Safe Fetching & Extracting URL via OpportunitySource...</p>'
+  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Fetching and extracting URL via OpportunitySource...</p></div>'
   const res = await fetch('/api/evaluate-url', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
   })
-  if (!res.ok) { result.innerHTML = '<p class="meta">Error: ' + await res.text() + '</p>'; return }
+  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + await res.text() + '</p></div>'; return }
   const ev = await res.json()
   lastEv = ev
   if (ev.rawOpportunity && ev.rawOpportunity.description) {
@@ -762,13 +1341,13 @@ async function evaluateUrl() {
 async function evaluateJD() {
   const jd = document.getElementById('jd').value.trim()
   if (!jd) return
-  result.innerHTML = '<p class="meta">Running Universal Decision Protocol...</p>'
+  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Running Universal Decision Protocol...</p></div>'
   const res = await fetch('/api/evaluate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jd }),
   })
-  if (!res.ok) { result.innerHTML = '<p class="meta">Error: ' + await res.text() + '</p>'; return }
+  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + await res.text() + '</p></div>'; return }
   const ev = await res.json()
   lastEv = ev
   result.innerHTML = renderResult(ev)
@@ -785,19 +1364,19 @@ function renderResult(ev) {
   parts.push('<h3>Decision System Projections</h3>')
   parts.push('<ul style="list-style:none;margin-left:0;">')
   if (ev.professionalFit) {
-    parts.push('<li><strong>Professional Fit:</strong> ' + ev.professionalFit.score.toFixed(1) + ' / 10 <span class="meta">(' + Math.round(ev.professionalFit.assessmentCoverage * 100) + '% coverage)</span></li>')
+    parts.push('<li><strong>Professional Fit:</strong> <span class="gb-mono">' + ev.professionalFit.score.toFixed(1) + ' / 10</span> <span class="meta">(' + Math.round(ev.professionalFit.assessmentCoverage * 100) + '% coverage)</span></li>')
   }
   if (ev.personalFit) {
-    parts.push('<li><strong>Personal Fit:</strong> ' + (ev.personalFit.assessedCount > 0 ? ev.personalFit.score.toFixed(1) + ' / 10' : '—') + ' <span class="meta">(eligible: ' + (ev.personalFit.eligible ? '✓ Yes' : '✗ Violates constraint') + ')</span></li>')
+    parts.push('<li><strong>Personal Fit:</strong> <span class="gb-mono">' + (ev.personalFit.assessedCount > 0 ? ev.personalFit.score.toFixed(1) + ' / 10' : '—') + '</span> <span class="meta">(eligible: ' + (ev.personalFit.eligible ? 'Yes' : 'Violates constraint') + ')</span></li>')
   }
-  parts.push('<li><strong>Recognition Coverage:</strong> ' + Math.round((ev.recognitionCoverage || 0) * 100) + '%</li>')
-  parts.push('<li><strong>Confidence:</strong> ' + Math.round((ev.assessment ? ev.assessment.confidence : ev.confidence) * 100) + '%</li>')
+  parts.push('<li><strong>Recognition Coverage:</strong> <span class="gb-mono">' + Math.round((ev.recognitionCoverage || 0) * 100) + '%</span></li>')
+  parts.push('<li><strong>Confidence:</strong> <span class="gb-mono">' + Math.round((ev.assessment ? ev.assessment.confidence : ev.confidence) * 100) + '%</span></li>')
   parts.push('</ul>')
 
   parts.push('<h3>Market Understanding (' + ev.knowledgeName + ')</h3>')
   if (ev.marketModel && ev.marketModel.requirements.length) {
     parts.push('<div class="pill-grid">')
-    parts.push(ev.marketModel.requirements.map(r => '<span class="pill">✓ ' + r.concept + '</span>').join(''))
+    parts.push(ev.marketModel.requirements.map(r => '<span class="pill">' + r.concept + '</span>').join(''))
     parts.push('</div>')
   } else {
     parts.push('<p class="meta">0 requirements recognized under active MarketKnowledge. (Confidence suppressed → ABSTAIN)</p>')
@@ -806,7 +1385,7 @@ function renderResult(ev) {
   if (ev.demonstrated && ev.demonstrated.length) {
     parts.push('<h3>Causal Evidence Chain</h3><ul>')
     parts.push(ev.demonstrated.map(m =>
-      '<li>✓ <strong>' + m.capabilityName + '</strong>' +
+      '<li><strong>' + m.capabilityName + '</strong>' +
       '<div class="trace">JD Raw: "' + m.matchedPhrases.join('", "') + '"<br>Evidence: ' + (m.evidence.join('; ') || 'Direct capability evidence') + '</div></li>'
     ).join(''))
     parts.push('</ul>')
@@ -814,7 +1393,7 @@ function renderResult(ev) {
 
   if (ev.gaps && ev.gaps.length) {
     parts.push('<h3>Gaps</h3><ul>')
-    parts.push(ev.gaps.map(m => '<li>△ <strong>' + m.capabilityName + '</strong> — recognized requirement without evidence</li>').join(''))
+    parts.push(ev.gaps.map(m => '<li><strong>' + m.capabilityName + '</strong> — recognized requirement without evidence</li>').join(''))
     parts.push('</ul>')
   }
 
@@ -835,6 +1414,8 @@ function prepare() {
   location.href = '/cv?' + q.toString()
 }
 </script>
+</body>
+</html>
 `
 
 async function renderCV(context: CVContext): Promise<CVProjection> {
@@ -1131,32 +1712,149 @@ async function registerObservedSource(env: Env, token: string, count: number): P
 }
 
 const SOURCES_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
 <title>Provena — Observation Sources</title>
 <style>
 ${APP_SHELL_CSS}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-page-bg); color: var(--c-text); }
-h1 { font-size: 1.125rem; font-weight: 700; }
-.subtitle { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
-.sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }
-.source-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; }
-.source-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
-.source-name { font-weight: 700; font-size: 1rem; }
-.source-provider { font-size: 0.75rem; background: var(--c-surface-hover); color: var(--c-text-muted); padding: 0.15rem 0.4rem; border-radius: 0.25rem; text-transform: uppercase; font-weight: 600; white-space: nowrap; }
-.source-meta { font-size: 0.8125rem; color: var(--c-text-muted); margin-top: 0.5rem; line-height: 1.5; }
-.source-actions { margin-top: 1rem; display: flex; gap: 0.5rem; }
-.source-actions button { flex: 1; padding: 0.4rem 0.6rem; font-size: 0.8125rem; border-radius: 0.25rem; min-height: 36px; cursor: pointer; }
-.btn-primary { background: var(--c-accent-bg); color: var(--c-white); border: none; }
-.btn-secondary { background: var(--c-surface); color: var(--c-text-muted); border: 1px solid var(--c-border-strong); }
-.btn-secondary:hover { background: var(--c-page-bg); }
-.sync-bar { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1.5rem; display: flex; gap: 0.75rem; align-items: center; }
-.sync-bar input { flex: 1; padding: 0.5rem; font-size: 0.875rem; border: 1px solid var(--c-border-strong); border-radius: 0.25rem; }
-.status-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; color: #2e7d32; }
-.status-dot { width: 6px; height: 6px; border-radius: 50%; background: #2e7d32; }
+.sync-bar {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  align-items: center;
+}
+.sync-bar input {
+  flex: 1;
+  min-width: 15rem;
+  padding: 0.5625rem 0.75rem;
+  min-height: 40px;
+  font-size: 0.875rem;
+  font-family: var(--font-sans);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+.sources-status {
+  margin-bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--c-text-muted);
+}
+.sources-ledger {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+.sources-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sources-table th, .sources-table td {
+  padding: 0.875rem 1rem;
+  text-align: left;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--c-border);
+  vertical-align: middle;
+}
+.sources-table tbody tr:last-child td { border-bottom: none; }
+.sources-table th {
+  background: var(--c-surface-hover);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+}
+.sources-table tbody tr:hover td { background: var(--c-surface-hover); }
+.source-name { font-weight: 700; font-size: 0.9375rem; color: var(--c-text); display: block; }
+.source-provider {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  background: var(--c-surface-hover);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-muted);
+  padding: 0.15rem 0.45rem;
+  border-radius: 2px;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.source-url {
+  margin-top: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+.source-url a { color: var(--c-text-muted); text-decoration: none; }
+.source-url a:hover { color: var(--c-text); text-decoration: underline; }
+.source-num {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gb-apply);
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--gb-apply);
+}
+.btn-primary {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.5625rem 1rem;
+  min-height: 40px;
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  border: 1px solid var(--c-accent-bg);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.btn-primary:hover { background: var(--c-accent-bg-hover); }
+.btn-sync {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.375rem 0.75rem;
+  min-height: 32px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.btn-sync:hover { background: var(--c-surface-hover); border-color: var(--c-text); }
 </style>
+</head>
+<body>
 ${renderAppShell(
   'sources',
   '<div class="page-header">' +
@@ -1164,13 +1862,19 @@ ${renderAppShell(
   '<p class="subtitle">Connect career pages once. Provena continuously watches your targeted companies in the background.</p>' +
   '</div>',
   '<div class="readable">' +
+  '<div class="pass-strip">' +
+  '<div class="pass-seg"><div class="pass-label">Connected Feeds</div><div class="pass-val" id="src-count">–</div><div class="pass-sub">Monitored boards</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Observation State</div><div class="pass-val accent-apply">Watching</div><div class="pass-sub">Deduplicated catalog</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Observed Roles</div><div class="pass-val" id="src-total-jobs">–</div><div class="pass-sub">Across all sources</div></div>' +
+  '<div class="pass-seg pass-dark"><div class="pass-label">Downstream</div><div class="pass-val">Attention Inbox</div><a class="pass-link" href="/opportunities">Open Inbox →</a></div>' +
+  '</div>' +
   '<div class="sync-bar">' +
-  '<input id="newBoardToken" type="text" placeholder="Career page URL (e.g. https://boards.greenhouse.io/openai or company name)" value="https://boards.greenhouse.io/stripe">' +
+  '<input id="newBoardToken" type="text" aria-label="Career page URL or company board token" placeholder="Career page URL (e.g. https://boards.greenhouse.io/openai or company name)" value="https://boards.greenhouse.io/stripe">' +
   '<button class="btn-primary" style="width:auto;margin:0;" onclick="addAndSyncSource()">+ Connect Source</button>' +
   '</div>' +
-  '<div id="sources-status" style="margin-bottom:1rem;font-size:0.875rem;color:var(--c-text-muted);"></div>' +
-  '<div class="sources-grid" id="sources-list">' +
-  'Loading observed market sources...' +
+  '<div id="sources-status" class="sources-status"></div>' +
+  '<div class="sources-ledger" id="sources-list">' +
+  '<p style="padding:1.5rem;color:var(--c-text-muted);font-size:0.875rem;">Loading observed market sources...</p>' +
   '</div>' +
   '</div>'
 )}
@@ -1180,26 +1884,29 @@ async function loadSources() {
   try {
     const res = await fetch('/api/sources')
     const data = await res.json()
-    container.innerHTML = data.sources.map(s =>
-      '<div class="source-card">' +
-      '<div>' +
-      '<div class="source-header">' +
-      '<span class="source-name">' + s.name + '</span>' +
-      '<span class="source-provider">' + s.provider + '</span>' +
-      '</div>' +
-      '<div class="source-meta">' +
-      '<div style="word-break:break-all;"><a href="' + (s.url || '#') + '" target="_blank" style="color:var(--c-text-muted);text-decoration:none;">' + (s.url || s.token) + '</a></div>' +
-      '<div style="margin-top:0.25rem;">Status: <span class="status-pill"><span class="status-dot"></span>' + (s.status || 'Watching') + '</span></div>' +
-      '<div>Observed Jobs: ' + s.jobsObserved + '</div>' +
-      '</div>' +
-      '</div>' +
-      '<div class="source-actions">' +
-      '<button class="btn-primary" onclick="syncSource(\\'' + s.token + '\\')">Sync Now</button>' +
-      '</div>' +
-      '</div>'
-    ).join('')
+    const countEl = document.getElementById('src-count')
+    if (countEl) countEl.textContent = data.sources.length
+    const totalEl = document.getElementById('src-total-jobs')
+    if (totalEl) {
+      const total = data.sources.reduce((acc, s) => acc + (Number(String(s.jobsObserved).replace(/,/g, '')) || 0), 0)
+      totalEl.textContent = total.toLocaleString()
+    }
+    container.innerHTML =
+      '<table class="sources-table"><thead><tr>' +
+      '<th>Source</th><th>Provider</th><th>Status</th><th>Observed</th><th style="text-align:right;">Action</th>' +
+      '</tr></thead><tbody>' +
+      data.sources.map(s =>
+        '<tr>' +
+        '<td><span class="source-name">' + s.name + '</span><div class="source-url"><a href="' + (s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + (s.url || s.token) + '</a></div></td>' +
+        '<td><span class="source-provider">' + s.provider + '</span></td>' +
+        '<td><span class="status-pill"><span class="status-dot"></span>' + (s.status || 'Watching') + '</span></td>' +
+        '<td class="source-num">' + s.jobsObserved + '</td>' +
+        '<td style="text-align:right;"><button class="btn-sync" onclick="syncSource(\\'' + s.token + '\\')">Sync</button></td>' +
+        '</tr>'
+      ).join('') +
+      '</tbody></table>'
   } catch (e) {
-    container.innerHTML = '<p>Failed to load sources.</p>'
+    container.innerHTML = '<p style="padding:1.5rem;color:var(--c-text-muted);">Failed to load sources.</p>'
   }
 }
 
@@ -1213,7 +1920,7 @@ async function syncSource(token) {
   })
   if (res.ok) {
     const data = await res.json()
-    statusEl.textContent = '✓ Sync complete for ' + token + ': ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
+    statusEl.textContent = 'Sync complete for ' + token + ': ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
     loadSources()
   } else {
     statusEl.textContent = 'Sync failed: ' + (await res.text())
@@ -1232,42 +1939,184 @@ async function addAndSyncSource() {
 }
 
 loadSources()
-</script>`
+</script>
+</body>
+</html>`
 
 const OPPORTUNITIES_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
 <title>Provena — Opportunity Inbox</title>
 <style>
 ${APP_SHELL_CSS}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-page-bg); color: var(--c-text); }
-h1 { font-size: 1.125rem; font-weight: 700; }
-.subtitle { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
-.tabs { display: flex; gap: 0.5rem; margin-top: 1rem; border-bottom: 2px solid var(--c-border); }
-.tab-btn { padding: 0.6rem 1rem; font-size: 0.875rem; font-weight: 600; border: none; background: transparent; cursor: pointer; color: var(--c-text-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; }
-.tab-btn:hover { color: var(--c-text); }
-.tab-btn.active { color: var(--c-text); border-bottom-color: var(--c-text); }
-.count-pill { display: inline-block; background: var(--c-border); color: var(--c-text-muted); font-size: 0.75rem; padding: 0.1rem 0.4rem; border-radius: 10px; margin-left: 0.3rem; }
-.tab-btn.active .count-pill { background: var(--c-accent-bg); color: var(--c-white); }
-.opp-table { width: 100%; border-collapse: collapse; background: var(--c-surface); border-radius: 0.5rem; overflow: hidden; border: 1px solid var(--c-border); margin-top: 0.75rem; }
-.opp-table th, .opp-table td { padding: 0.75rem 1rem; text-align: left; font-size: 0.875rem; border-bottom: 1px solid var(--c-border); }
-.opp-table th { background: var(--c-surface-hover); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-text-faint); }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.875rem;
+}
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5625rem 0.9375rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  cursor: pointer;
+  color: var(--c-text-muted);
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.tab-btn:hover { color: var(--c-text); border-color: var(--c-border-strong); }
+.tab-btn.active {
+  background: #0b0d10;
+  color: #ffffff;
+  border-color: #0b0d10;
+}
+:root.dark .tab-btn.active {
+  background: #ffd400;
+  color: #0b0d10;
+  border-color: #ffd400;
+}
+.count-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--c-surface-hover);
+  color: var(--c-text-muted);
+  padding: 0.1rem 0.45rem;
+  border-radius: 2px;
+}
+.tab-btn.active .count-pill {
+  background: #2a303a;
+  color: #f1f4f8;
+}
+:root.dark .tab-btn.active .count-pill {
+  background: #0b0d10;
+  color: #f1f4f8;
+}
+.count-pill.has-items,
+.tab-btn.active .count-pill.has-items {
+  background: #ffd400;
+  color: #0b0d10;
+}
+.opp-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--c-surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+}
+.opp-table th, .opp-table td {
+  padding: 0.875rem 1rem;
+  text-align: left;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--c-border);
+  vertical-align: middle;
+}
+.opp-table tbody tr:last-child td { border-bottom: none; }
+.opp-table th {
+  background: var(--c-surface-hover);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+}
 .opp-table td:nth-child(2) { font-weight: 600; }
-.badge { display: inline-block; padding: 0.3rem 0.65rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-.badge.strong-candidate { background: #e8f5e9; color: #2e7d32; }
-.badge.consider { background: #fff3e0; color: #ef6c00; }
-.badge.abstain { background: #f3e5f5; color: #6a1b9a; }
-.badge.skip { background: #ffebee; color: #c62828; }
-.badge.interested { background: #e8f5e9; color: #2e7d32; }
-.badge.applied { background: #e3f2fd; color: #1565c0; }
-.badge.dismissed { background: #ffebee; color: #c62828; }
-.btn-group { display: flex; gap: 0.375rem; }
-.btn-group button { padding: 0.25rem 0.5rem; font-size: 0.75rem; min-height: 28px; width: auto; border: 1px solid var(--c-border-strong); background: var(--c-surface); border-radius: 0.25rem; cursor: pointer; }
-.btn-group button:hover { background: var(--c-surface-hover); }
-.btn-group button.active { background: var(--c-accent-bg); color: var(--c-white); border-color: var(--c-text); }
-.sentinel { text-align: center; padding: 1.5rem; color: var(--c-text-faint); font-size: 0.875rem; }
+.opp-table td:nth-child(3),
+.opp-table td:nth-child(4),
+.opp-table td:nth-child(5) {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-muted);
+}
+.opp-table tbody tr:hover td { background: var(--c-surface-hover); }
+.opp-table tbody tr.opp-row-new td { background: var(--gb-alert-tint); }
+.opp-table tbody tr.opp-row-receded td { opacity: 0.62; }
+.opp-title { font-weight: 700; color: var(--c-text); font-size: 0.9375rem; }
+.opp-meta { color: var(--c-text-muted); font-size: 0.8125rem; }
+.opp-link {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--c-text-muted);
+  text-decoration: underline;
+}
+.opp-link:hover { color: var(--c-text); }
+.new-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--gb-alert);
+  color: var(--gb-alert-ink);
+  padding: 0.125rem 0.375rem;
+  border-radius: 2px;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  padding: 0.3rem 0.65rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+.badge.strong-candidate { background: var(--gb-apply-bg); color: var(--gb-apply); border: 1px solid var(--gb-apply-border); }
+.badge.consider { background: var(--gb-alert); color: var(--gb-alert-ink); border: 1px solid var(--gb-alert-border); }
+.badge.abstain { background: var(--gb-abstain-bg); color: var(--gb-abstain); border: 1px solid var(--gb-abstain-border); }
+.badge.skip { background: var(--gb-danger-bg); color: var(--gb-danger); border: 1px solid var(--gb-danger-border); }
+.badge.interested { background: var(--gb-apply-bg); color: var(--gb-apply); border: 1px solid var(--gb-apply-border); }
+.badge.applied { background: #0b0d10; color: #ffffff; border: 1px solid #242a33; }
+.badge.dismissed { background: var(--c-surface-hover); color: var(--c-text-faint); border: 1px solid var(--c-border); }
+.btn-group { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.btn-group button {
+  padding: 0.375rem 0.625rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-height: 32px;
+  width: auto;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.btn-group button:hover { background: var(--c-surface-hover); border-color: var(--c-text); }
+.btn-group button.active {
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  border-color: var(--c-accent-bg);
+}
+.sentinel {
+  text-align: center;
+  padding: 1.5rem;
+  font-family: var(--font-mono);
+  color: var(--c-text-faint);
+  font-size: 0.8125rem;
+}
 @media (max-width: 640px) {
   .opp-table th:nth-child(3), .opp-table td:nth-child(3),
   .opp-table th:nth-child(4), .opp-table td:nth-child(4),
@@ -1283,6 +2132,8 @@ h1 { font-size: 1.125rem; font-weight: 700; }
   }
 }
 </style>
+</head>
+<body>
 ${renderAppShell(
   'opportunities',
   '<div class="page-header">' +
@@ -1290,15 +2141,11 @@ ${renderAppShell(
   '<p class="subtitle">Provena continuously evaluates observed opportunities and surfaces only what deserves your attention.</p>' +
   '</div>',
   '<div class="readable">' +
-  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;background: var(--c-surface);padding:0.875rem 1.125rem;border-radius:0.5rem;border:1px solid var(--c-border);box-shadow:0 1px 2px rgba(0,0,0,0.03);">' +
-  '<div style="display:flex;gap:1.25rem;align-items:center;font-size:0.875rem;color:var(--c-text-muted);">' +
-  '<div>Watching <strong style="color: var(--c-text);">4 observation sources</strong></div>' +
-  '<div style="color:var(--c-border-strong);">·</div>' +
-  '<div><strong style="color: var(--c-text);" id="inbox-total-eval">1,284</strong> opportunities evaluated</div>' +
-  '<div style="color:var(--c-border-strong);">·</div>' +
-  '<div><strong style="color:#2e7d32;" id="inbox-attention-count">0</strong> require attention</div>' +
-  '</div>' +
-  '<a href="/sources" style="font-size:0.875rem;color: var(--c-text);font-weight:600;text-decoration:none;">Manage Observation Sources →</a>' +
+  '<div class="pass-strip">' +
+  '<div class="pass-seg"><div class="pass-label">Observation Sources</div><div class="pass-val" id="inbox-sources-count">4 Active</div><div class="pass-sub">Continuous background sync</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Opportunities Evaluated</div><div class="pass-val" id="inbox-total-eval">0</div><div class="pass-sub">Deterministic Protocol v1</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Require Attention</div><div class="pass-val" id="inbox-attention-count">0</div><div class="pass-sub">New items stay lit until decided</div></div>' +
+  '<div class="pass-seg pass-dark"><div class="pass-label">Feeds &amp; Adapters</div><div class="pass-val">Source Catalog</div><a class="pass-link" href="/sources">Manage Observation Sources →</a></div>' +
   '</div>' +
   '<div class="tabs">' +
   '<button class="tab-btn active" id="tab-needs-attention" onclick="switchTab(\'needs-attention\')">Needs Attention <span class="count-pill" id="cnt-needs-attention">0</span></button>' +
@@ -1351,14 +2198,22 @@ async function loadTab(reset = false) {
     if (data.counts) {
       for (const k of Object.keys(data.counts)) {
         const el = document.getElementById('cnt-' + k)
-        if (el) el.textContent = data.counts[k]
+        if (el) {
+          const val = Number(data.counts[k]) || 0
+          el.textContent = val
+          el.classList.toggle('has-items', k === 'needs-attention' && val > 0)
+        }
       }
+      const attVal = Number(data.counts['needs-attention']) || 0
       const attEl = document.getElementById('inbox-attention-count')
-      if (attEl) attEl.textContent = data.counts['needs-attention'] || 0
+      if (attEl) {
+        attEl.textContent = attVal
+        attEl.classList.toggle('accent-alert', attVal > 0)
+      }
       const totalEl = document.getElementById('inbox-total-eval')
       if (totalEl) {
         const total = (data.counts['needs-attention'] || 0) + (data.counts['worth-considering'] || 0) + (data.counts['unresolved'] || 0) + (data.counts['decided'] || 0)
-        if (total > 0) totalEl.textContent = total.toLocaleString()
+        totalEl.textContent = total.toLocaleString()
       }
     }
 
@@ -1366,7 +2221,7 @@ async function loadTab(reset = false) {
     if (!rows) { isLoading = false; return }
 
     if (reset && data.items.length === 0) {
-      rows.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2.5rem 1rem;color:var(--c-text-muted);line-height:1.5;"><strong style="display:block;color: var(--c-text);margin-bottom:0.25rem;">Nothing requires your attention right now.</strong>Provena is continuously watching your observation sources in the background.</td></tr>'
+      rows.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2.75rem 1.25rem;color:var(--c-text-muted);line-height:1.6;"><strong style="display:block;color: var(--c-text);margin-bottom:0.25rem;font-size:0.95rem;">Nothing requires your attention right now.</strong>Provena is continuously watching your observation sources in the background.</td></tr>'
       if (sentinel) sentinel.textContent = ''
       isLoading = false
       return
@@ -1378,20 +2233,24 @@ async function loadTab(reset = false) {
 
     for (const item of data.items) {
       const tr = document.createElement('tr')
+      const isNew = item.userDecision === 'new' && currentTab === 'needs-attention'
+      const isReceded = item.userDecision === 'dismissed' || currentTab === 'decided'
+      if (isNew) tr.className = 'opp-row-new'
+      else if (isReceded) tr.className = 'opp-row-receded'
       tr.innerHTML =
-        '<td><strong>' + item.title + '</strong>' + (item.companyName ? ' <span class="meta">at ' + item.companyName + '</span>' : '') + '<br><a class="meta" href="' + item.url + '" target="_blank">View Source</a></td>' +
+        '<td><span class="opp-title">' + item.title + '</span>' + (isNew ? '<span class="new-tag">NEW</span>' : '') + (item.companyName ? ' <span class="opp-meta">at ' + item.companyName + '</span>' : '') + '<br><a class="opp-link" href="' + item.url + '" target="_blank" rel="noopener noreferrer">View Source</a></td>' +
         '<td><span class="badge ' + item.verdict + '">' + item.verdict + '</span></td>' +
         '<td>' + item.profFit + '</td>' +
         '<td>' + item.personalFit + '</td>' +
         '<td>' + item.evidenceCoverage + '</td>' +
         '<td><div class="btn-group">' +
-        '<button class="' + (item.userDecision === 'interested' ? 'active' : '') + '" title="Save" onclick="setDecision(\\'' + item.id + '\\', \\'interested\\')">⭐ Save</button>' +
+        '<button class="' + (item.userDecision === 'interested' ? 'active' : '') + '" title="Save" onclick="setDecision(\\'' + item.id + '\\', \\'interested\\')">Save</button>' +
         (item.stage === 'evaluated' || item.stage === 'considered'
           ? '<button title="Decide to apply" onclick="decideToApply(\\'' + item.id + '\\')">Decide to apply</button>'
           : item.stage === 'decided'
             ? '<button class="active" title="Mark applied" onclick="markApplied(\\'' + item.applicationId + '\\')">Mark applied</button>'
             : '<span class="badge ' + item.stage + '">' + item.stage + '</span>') +
-        '<button class="' + (item.userDecision === 'dismissed' ? 'active' : '') + '" title="Dismiss" onclick="setDecision(\\'' + item.id + '\\', \\'dismissed\\')">✗ Dismiss</button>' +
+        '<button class="' + (item.userDecision === 'dismissed' ? 'active' : '') + '" title="Dismiss" onclick="setDecision(\\'' + item.id + '\\', \\'dismissed\\')">Dismiss</button>' +
         '</div></td>'
       rows.appendChild(tr)
     }
@@ -1417,13 +2276,13 @@ async function loadTab(reset = false) {
 async function syncBoard() {
   const container = document.getElementById('inbox')
   const boardToken = document.getElementById('boardToken').value.trim() || 'stripe'
-  container.innerHTML = '<p class="meta">Fetching and evaluating ATS board positions for "' + boardToken + '" via K*...</p>'
+  container.innerHTML = '<p class="opp-meta">Fetching and evaluating ATS board positions for "' + boardToken + '" via K*...</p>'
   const res = await fetch('/api/opportunities/ingest', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ boardToken }),
   })
-  if (!res.ok) { container.innerHTML = '<p class="meta">Sync failed: ' + await res.text() + '</p>'; return }
+  if (!res.ok) { container.innerHTML = '<p class="opp-meta">Sync failed: ' + await res.text() + '</p>'; return }
   switchTab(currentTab)
 }
 
@@ -1458,6 +2317,8 @@ window.addEventListener('DOMContentLoaded', () => {
   switchTab('needs-attention')
 })
 </script>
+</body>
+</html>
 `
 
     if (request.method === 'GET' && url.pathname === '/sources') {

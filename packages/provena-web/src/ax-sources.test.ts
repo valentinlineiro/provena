@@ -152,3 +152,15 @@ test('POST /api/opportunities/ingest supports Ashby URLs and Lever boards', asyn
     globalThis.fetch = originalFetch
   }
 })
+
+test('GET /sources inline scripts have valid JavaScript syntax and hydrated sources', async () => {
+  const res = await worker.fetch(new Request('https://provena.example/sources'), EMPTY_ENV)
+  assert.equal(res.status, 200)
+  const html = await res.text()
+  assert.match(html, /window\.__INITIAL_SOURCES__=\[/)
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]!)
+  assert.ok(scripts.length >= 2)
+  for (const script of scripts) {
+    assert.doesNotThrow(() => new Function(script), 'Inline script must parse cleanly')
+  }
+})

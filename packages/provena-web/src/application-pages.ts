@@ -1,5 +1,5 @@
 import { buildApplicationKit, type ApplicationKitModel } from '@provena/core'
-import { renderAppShell, APP_SHELL_CSS, THEME_INIT_SCRIPT } from './shell.js'
+import { renderAppShell, APP_SHELL_CSS, THEME_INIT_SCRIPT, FONTS_HEAD } from './shell.js'
 import profile from './profile.js'
 
 function esc(value: string): string {
@@ -43,24 +43,101 @@ const kitFields: ReadonlyArray<readonly [string, string]> = [
 ]
 
 export const KIT_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
 <title>Provena — Application Kit</title>
 <style>
 ${APP_SHELL_CSS}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-page-bg); color: var(--c-text); }
-h1 { font-size: 1.125rem; font-weight: 700; }
-.subtitle { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
-.kit-toolbar { display: flex; justify-content: space-between; align-items: center; margin: 1rem 0; }
-.kit-field { display: grid; grid-template-columns: 11rem 1fr auto; gap: 0.75rem; align-items: start; padding: 0.625rem 0; border-bottom: 1px solid var(--c-border); }
-.kit-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-text-faint); padding-top: 0.2rem; }
-.kit-value { font-size: 0.875rem; white-space: pre-wrap; word-break: break-word; }
-.kit-copy { font-size: 0.75rem; padding: 0.25rem 0.6rem; border: 1px solid var(--c-border-strong); border-radius: 0.375rem; background: var(--c-surface); color: var(--c-text); cursor: pointer; }
-.kit-copy:hover { background: var(--c-surface-hover); }
-@media (max-width: 40rem) { .kit-field { grid-template-columns: 1fr; } }
+.kit-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.kit-back {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+  text-decoration: none;
+}
+.kit-back:hover { color: var(--c-text); text-decoration: underline; }
+.kit-panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.kit-field {
+  display: grid;
+  grid-template-columns: 13.5rem 1fr auto;
+  gap: 1rem;
+  align-items: start;
+  padding: 0.875rem 1.125rem;
+  border-bottom: 1px solid var(--c-border);
+  transition: background 140ms ease;
+}
+.kit-field:last-child { border-bottom: none; }
+.kit-field:hover { background: var(--c-surface-hover); }
+.kit-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--c-text-faint);
+  padding-top: 0.25rem;
+}
+.kit-value {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--c-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.kit-copy {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.375rem 0.75rem;
+  min-height: 32px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.kit-copy:hover { background: var(--c-surface-hover); border-color: var(--c-text); }
+.kit-copy.copied {
+  background: var(--gb-alert);
+  border-color: var(--gb-alert-border);
+  color: var(--gb-alert-ink);
+}
+#copy-all {
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  border-color: var(--c-accent-bg);
+  padding: 0.5rem 1rem;
+  min-height: 38px;
+}
+#copy-all:hover { background: var(--c-accent-bg-hover); }
+@media (max-width: 44rem) {
+  .kit-field { grid-template-columns: 1fr; gap: 0.375rem; }
+  .kit-copy { justify-self: start; margin-top: 0.25rem; }
+}
 </style>
+</head>
+<body>
 ${renderAppShell(
   'prepare',
   '<div class="page-header">' +
@@ -68,9 +145,19 @@ ${renderAppShell(
   '<p class="subtitle">Copy-paste values for application forms, generated from your canonical identity.</p>' +
   '</div>',
   '<div class="readable">' +
-  '<div class="kit-toolbar"><a href="/applications" style="font-size:0.875rem;color:var(--c-text-muted);text-decoration:none;">← Applications</a>' +
-  '<button class="kit-copy" id="copy-all" type="button">Copy all</button></div>' +
+  '<div class="pass-strip">' +
+  '<div class="pass-seg"><div class="pass-label">Identity Owner</div><div class="pass-val">' + esc(kit.fullName) + '</div><div class="pass-sub">' + esc(kit.currentTitle) + '</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Prepared Fields</div><div class="pass-val">' + kitFields.length + '</div><div class="pass-sub">Ready for clipboard</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Experience</div><div class="pass-val">' + esc(String(kit.totalYearsExperience)) + ' yrs</div><div class="pass-sub">' + esc(kit.location) + '</div></div>' +
+  '<div class="pass-seg pass-dark"><div class="pass-label">Source of Truth</div><div class="pass-val">Canonical YAML</div><a class="pass-link" href="/cv">Open Identity Studio →</a></div>' +
+  '</div>' +
+  '<div class="kit-toolbar">' +
+  '<a class="kit-back" href="/applications">← Applications</a>' +
+  '<button class="kit-copy" id="copy-all" type="button">Copy all</button>' +
+  '</div>' +
+  '<div class="kit-panel">' +
   kitFields.map(([label, value]) => kitField(label, value)).join('') +
+  '</div>' +
   '</div>'
 )}
 <script>
@@ -88,64 +175,188 @@ document.addEventListener('click', async (e) => {
   await navigator.clipboard.writeText(text)
   const old = btn.textContent
   btn.textContent = 'Copied'
-  setTimeout(() => { btn.textContent = old }, 1200)
+  btn.classList.add('copied')
+  setTimeout(() => { btn.textContent = old; btn.classList.remove('copied') }, 1200)
 })
 </script>
+</body>
+</html>
 `
 
 // ── Applications dashboard (/applications) ───────────────────────────────────
 
 export const APPLICATIONS_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${FONTS_HEAD}
 ${THEME_INIT_SCRIPT}
 <title>Provena — Applications</title>
 <style>
 ${APP_SHELL_CSS}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--c-page-bg); color: var(--c-text); }
-h1 { font-size: 1.125rem; font-weight: 700; }
-.subtitle { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
-.header-actions { display: flex; gap: 1rem; align-items: center; }
-.header-actions a { font-size: 0.875rem; color: var(--c-text); font-weight: 600; text-decoration: none; }
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin: 1rem 0; }
-.card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 0.5rem; padding: 0.75rem 1rem; }
-.card .num { font-size: 1.5rem; font-weight: 700; }
-.card .lbl { font-size: 0.75rem; color: var(--c-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
-.add-form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
-.add-form select, .add-form input { font-size: 0.875rem; padding: 0.5rem 0.625rem; border: 1px solid var(--c-border-strong); border-radius: 0.375rem; background: var(--c-surface); color: var(--c-text); }
-.add-form input[name="url"] { flex: 1; min-width: 14rem; }
-.add-form button { font-size: 0.875rem; font-weight: 600; padding: 0.5rem 1rem; border: none; border-radius: 0.375rem; background: var(--c-accent-bg); color: var(--c-white); cursor: pointer; }
-.app-table { width: 100%; border-collapse: collapse; background: var(--c-surface); border-radius: 0.5rem; overflow: hidden; border: 1px solid var(--c-border); }
-.app-table th, .app-table td { padding: 0.625rem 0.75rem; text-align: left; font-size: 0.875rem; border-bottom: 1px solid var(--c-border); }
-.app-table th { background: var(--c-surface-hover); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-text-faint); }
-.app-table tr.stale td { background: color-mix(in srgb, #c62828 8%, transparent); }
-.app-table select, .app-table input { font-size: 0.8125rem; padding: 0.3rem 0.4rem; border: 1px solid var(--c-border); border-radius: 0.375rem; background: var(--c-page-bg); color: var(--c-text); max-width: 100%; }
-.app-table input.action { min-width: 10rem; }
-.empty { padding: 2rem; text-align: center; color: var(--c-text-muted); font-size: 0.875rem; }
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-kit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+  text-decoration: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.header-kit-link:hover { border-color: var(--c-text); background: var(--c-surface); }
+.add-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1.25rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+.add-form select, .add-form input {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  padding: 0.5625rem 0.75rem;
+  min-height: 40px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+.add-form select { font-family: var(--font-mono); font-size: 0.8125rem; text-transform: uppercase; min-width: 9rem; }
+.add-form input[name="url"] { flex: 1.4; min-width: 15rem; }
+.add-form input[name="notes"] { flex: 1; min-width: 11rem; }
+.add-form button {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.5625rem 1.125rem;
+  min-height: 40px;
+  border: 1px solid var(--c-accent-bg);
+  border-radius: var(--radius-sm);
+  background: var(--c-accent-bg);
+  color: var(--c-white);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+.add-form button:hover { background: var(--c-accent-bg-hover); }
+.table-wrap {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+.app-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.app-table th, .app-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--c-border);
+  vertical-align: middle;
+}
+.app-table tbody tr:last-child td { border-bottom: none; }
+.app-table th {
+  background: var(--c-surface-hover);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-faint);
+}
+.app-table tbody tr:hover td { background: var(--c-surface-hover); }
+.app-table tr.stale td { background: var(--gb-alert-tint); }
+.app-table tr.stale:hover td { background: var(--gb-alert-tint); }
+.stale-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--gb-alert);
+  color: var(--gb-alert-ink);
+  padding: 0.125rem 0.375rem;
+  border-radius: 2px;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.platform-cell {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.platform-cell a { color: var(--c-text); text-decoration: underline; }
+.app-table select, .app-table input {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  padding: 0.375rem 0.5rem;
+  min-height: 34px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  max-width: 100%;
+}
+.app-table input.action { min-width: 12rem; width: 100%; }
+.date-cell { font-family: var(--font-mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--c-text-muted); }
+.empty {
+  padding: 2.75rem 1.5rem;
+  text-align: center;
+  color: var(--c-text-muted);
+  font-size: 0.9rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+}
 </style>
+</head>
+<body>
 ${renderAppShell(
   'applications',
   '<div class="page-header">' +
-  '<div class="header-actions" style="justify-content:space-between;">' +
+  '<div class="header-actions">' +
   '<div><h1>Applications</h1>' +
   '<p class="subtitle">Track each application from ready to outcome — next actions and stale follow-ups surface here.</p></div>' +
-  '<a href="/kit">Application Kit →</a>' +
+  '<a class="header-kit-link" href="/kit">Application Kit →</a>' +
   '</div>' +
   '</div>',
-  '<div class="summary" id="summary">' +
-  '<div class="card"><div class="num" id="sum-active">–</div><div class="lbl">Active</div></div>' +
-  '<div class="card"><div class="num" id="sum-next">–</div><div class="lbl">Next actions</div></div>' +
-  '<div class="card"><div class="num" id="sum-stale">–</div><div class="lbl">Stale &gt;21d</div></div>' +
-  '<div class="card"><div class="num" id="sum-waiting">–</div><div class="lbl">Waiting on me</div></div>' +
+  '<div class="pass-strip" id="summary">' +
+  '<div class="pass-seg"><div class="pass-label">Active</div><div class="pass-val" id="sum-active">–</div><div class="pass-sub">In-flight applications</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Next actions</div><div class="pass-val accent-apply" id="sum-next">–</div><div class="pass-sub">Scheduled follow-ups</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Stale &gt;21d</div><div class="pass-val accent-alert" id="sum-stale">–</div><div class="pass-sub">Needs check-in</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Waiting on me</div><div class="pass-val" id="sum-waiting">–</div><div class="pass-sub">Requires your reply</div></div>' +
   '</div>' +
   '<form class="add-form" id="add-form" onsubmit="return addApplication(event)">' +
-  '<select name="platform" id="platform-select"></select>' +
-  '<input name="url" type="url" placeholder="Job post URL (optional)">' +
-  '<input name="notes" placeholder="Notes (optional)">' +
+  '<select name="platform" id="platform-select" aria-label="Application platform"></select>' +
+  '<input name="url" type="url" placeholder="Job post URL (optional)" aria-label="Job post URL">' +
+  '<input name="notes" placeholder="Notes (optional)" aria-label="Notes">' +
   '<button type="submit">Add application</button>' +
   '</form>' +
-  '<div id="app-list"><div class="empty">Loading…</div></div>'
+  '<div id="app-list"><div class="empty">Loading applications…</div></div>'
 )}
 <script>
 function esc(s) {
@@ -168,28 +379,28 @@ function render(data) {
   const stale = new Set(data.summary.stale.map((s) => s.id))
   const list = document.getElementById('app-list')
   if (!data.applications.length) {
-    list.innerHTML = '<div class="empty">No applications yet — add your first one above.</div>'
+    list.innerHTML = '<div class="empty">No applications yet — add your first one above or decide to apply from your Attention Inbox.</div>'
     return
   }
-  list.innerHTML = '<table class="app-table"><thead><tr>' +
+  list.innerHTML = '<div class="table-wrap"><table class="app-table"><thead><tr>' +
     '<th>Platform</th><th>Status</th><th>Next action</th><th>Due</th><th>Applied</th>' +
     '</tr></thead><tbody>' +
     data.applications.map((a) =>
       '<tr' + (stale.has(a.id) ? ' class="stale"' : '') + '>' +
-      '<td>' + (a.url
+      '<td class="platform-cell">' + (a.url
         ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.platform) + '</a>'
-        : esc(a.platform)) + '</td>' +
-      '<td><select onchange="updateApplication(\'' + esc(a.id) + '\', {status: this.value})">' +
+        : esc(a.platform)) + (stale.has(a.id) ? '<span class="stale-tag">STALE</span>' : '') + '</td>' +
+      '<td><select aria-label="Status" onchange="updateApplication(\'' + esc(a.id) + '\', {status: this.value})">' +
       STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === a.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') +
       '</select></td>' +
-      '<td><input class="action" value="' + esc(a.nextAction) + '" placeholder="none" ' +
+      '<td><input class="action" aria-label="Next action" value="' + esc(a.nextAction) + '" placeholder="none" ' +
       'onchange="updateApplication(\'' + esc(a.id) + '\', {nextAction: this.value})"></td>' +
-      '<td><input type="date" value="' + esc(a.nextActionDue) + '" ' +
+      '<td><input type="date" aria-label="Due date" value="' + esc(a.nextActionDue) + '" ' +
       'onchange="updateApplication(\'' + esc(a.id) + '\', {nextActionDue: this.value})"></td>' +
-      '<td>' + esc(a.appliedAt ? String(a.appliedAt).slice(0, 10) : '—') + '</td>' +
+      '<td class="date-cell">' + esc(a.appliedAt ? String(a.appliedAt).slice(0, 10) : '—') + '</td>' +
       '</tr>'
     ).join('') +
-    '</tbody></table>'
+    '</tbody></table></div>'
 }
 async function updateApplication(id, patch) {
   const res = await fetch('/api/applications/update', {
@@ -219,4 +430,6 @@ async function addApplication(e) {
 }
 load()
 </script>
+</body>
+</html>
 `

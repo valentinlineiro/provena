@@ -52,6 +52,8 @@ adrs:
 
 # Provena Product Contract
 
+<!-- impeccable:product-schema 1 -->
+
 > **The Canonical Single Source of Truth for Product Definition, Narrative, and Architecture**
 
 ---
@@ -132,3 +134,38 @@ All user-facing views are derived projections of this contract:
 - **`website/architecture.md`**: Architectural specification projection
 - **`website/use-cases.md`**: Capability scenarios projection
 - **`website/roadmap.md`**: Research continuum projection
+
+---
+
+## Platform
+
+web
+
+## Users
+
+Senior technical practitioners (software engineers, staff engineers, and architects) who want to stay market-aware without spending hours scrolling noisy job boards. They check in briefly on desktop or mobile web (with an optional CLI workflow) to maintain a single canonical career record, review only high-signal opportunities, and track active applications.
+
+## Positioning
+
+Traditional job platforms optimize for engagement. Provena optimizes for preserved attention ("Helping to look less") by pairing a referentially sound plain-YAML **Canonical Identity** with **Continuous Market Observation** and a falsifiable, zero-LLM **Deterministic Assessment** engine (Protocol v1) that surfaces only decisions requiring human judgment in an **Attention Inbox**.
+
+## Operating Context
+
+- **Primary surfaces:** Cloudflare Workers web app (`packages/provena-web`) across `/` (Story & Career Compass), `/cv` (Identity & live printable/JSON Resume projections), `/sources` (Observation Sources), `/opportunities` (Attention Inbox with Base64URL cursor bookmarks), `/applications`, `/kit`, and `/evaluate`.
+- **Companion workflows:** Plain-YAML career workspaces (`profiles/`), CLI tooling (`packages/cli`), and VitePress documentation/marketing projections (`website/`, `docs/`).
+- **Usage cadence:** Short, focused check-ins (2–5 minutes) where speed of scanning, dark/light readability, and low-friction triage decisions matter more than time-on-site.
+
+## Evidence on Hand
+
+- **Real profile & career facts:** `profiles/valentin` synced into `packages/provena-web/src/profile.ts` (`npm run profile:sync`).
+- **Live market ingestion & deterministic engine:** `packages/core`, `packages/market-postgres`, and `packages/provena-web` (Greenhouse, Ashby, Lever adapters and Protocol v1 evaluator).
+- **Contract test suite:** `packages/provena-web/src/narrative.test.ts` (Levels 1–4) and route/API tests across `packages/provena-web/src/*.test.ts`.
+- **Absences not to fabricate:** No external customer logos, testimonials, paid pricing tiers, or synthetic benchmark claims.
+
+## Product Principles
+
+1. **Preserve attention per correct decision:** Never optimize for clicks, infinite feeds, or decorative urgency; silence is the default state when nothing requires human judgment.
+2. **One canonical identity, many projections:** Maintain career facts and evidence once in plain YAML; derive resumes, application kits, and market evaluations deterministically.
+3. **Falsifiable over opaque:** Every recommendation (`APPLY`, `CONSIDER`, `SKIP`, `ABSTAIN`) exposes its causal evidence chain, recognition coverage, and gaps without hidden LLM state.
+4. **Honest empty and quiet states:** Surface real counts and live status; never invent activity or mask missing data with filler metrics.
+

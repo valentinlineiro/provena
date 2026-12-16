@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T07:30:00Z",
+  "title": "Design System: Provena Web — Gate Board",
+  "extensions": {
+    "colorMeta": {
+      "gate-ink": {
+        "role": "primary",
+        "displayName": "Gate Ink",
+        "canonical": "#0b0d10",
+        "tonalRamp": ["#0b0d10", "#1c2127", "#323946", "#525860", "#767e88", "#9fa7b2", "#cdd2d9", "#f1f4f8"]
+      },
+      "gate-slate": {
+        "role": "neutral",
+        "displayName": "Gate Slate",
+        "canonical": "#1c2127",
+        "tonalRamp": ["#0b0d10", "#1c2127", "#2a303a", "#434c59", "#636a73", "#8a94a0", "#c4ccd6", "#f1f4f8"]
+      },
+      "steel-muted": {
+        "role": "neutral",
+        "displayName": "Steel Muted",
+        "canonical": "#525860",
+        "tonalRamp": ["#14181f", "#262d36", "#3b424c", "#525860", "#747c86", "#9ba4b0", "#cdd2d9", "#f3f5f8"]
+      },
+      "steel-faint": {
+        "role": "neutral",
+        "displayName": "Steel Faint",
+        "canonical": "#636a73",
+        "tonalRamp": ["#181c22", "#2b313a", "#454c55", "#636a73", "#828a94", "#a6afb9", "#d5dae0", "#f5f7fa"]
+      },
+      "panel-ground": {
+        "role": "neutral",
+        "displayName": "Panel Ground",
+        "canonical": "#e6e8eb",
+        "tonalRamp": ["#14181f", "#2a303a", "#4c535d", "#747b85", "#9fa7b2", "#c5cbd2", "#e6e8eb", "#f7f8fa"]
+      },
+      "record-surface": {
+        "role": "neutral",
+        "displayName": "Record Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#14181f", "#2c3138", "#50565f", "#79808a", "#a5acb5", "#cfd4db", "#edf0f3", "#ffffff"]
+      },
+      "surface-alt": {
+        "role": "neutral",
+        "displayName": "Surface Alt",
+        "canonical": "#f3f5f8",
+        "tonalRamp": ["#14181f", "#292f38", "#48505b", "#6e7784", "#98a1ae", "#c4cbd5", "#e2e6ec", "#f3f5f8"]
+      },
+      "rule-border": {
+        "role": "neutral",
+        "displayName": "Rule Border",
+        "canonical": "#cdd2d9",
+        "tonalRamp": ["#171b21", "#2e353f", "#4c5562", "#6f7987", "#959fac", "#b6bec8", "#cdd2d9", "#eff1f4"]
+      },
+      "rule-border-strong": {
+        "role": "neutral",
+        "displayName": "Rule Border Strong",
+        "canonical": "#9fa7b2",
+        "tonalRamp": ["#181c22", "#2f3640", "#4b5360", "#6c7583", "#88919e", "#9fa7b2", "#cbd0d8", "#f0f2f5"]
+      },
+      "signal-yellow": {
+        "role": "primary",
+        "displayName": "Signal Yellow",
+        "canonical": "#ffd400",
+        "tonalRamp": ["#332a00", "#5c4b00", "#856d00", "#b89600", "#e5be00", "#ffd400", "#ffea80", "#fffbeb"]
+      },
+      "signal-yellow-hover": {
+        "role": "primary",
+        "displayName": "Signal Yellow Hover",
+        "canonical": "#f0c800",
+        "tonalRamp": ["#332a00", "#5c4b00", "#856d00", "#b89600", "#d9b400", "#f0c800", "#ffe875", "#fffbeb"]
+      },
+      "signal-yellow-tint": {
+        "role": "primary",
+        "displayName": "Signal Yellow Tint",
+        "canonical": "#fffbeb",
+        "tonalRamp": ["#24200e", "#4a4018", "#73621c", "#9e8724", "#cbb038", "#ebd46b", "#faebb0", "#fffbeb"]
+      },
+      "signal-yellow-border": {
+        "role": "primary",
+        "displayName": "Signal Yellow Border",
+        "canonical": "#e5be00",
+        "tonalRamp": ["#2e2600", "#574800", "#806a00", "#ad8f00", "#d1ad00", "#e5be00", "#f7df68", "#fff9db"]
+      },
+      "signal-amber-text": {
+        "role": "primary",
+        "displayName": "Signal Amber Text",
+        "canonical": "#855a00",
+        "tonalRamp": ["#2b1d00", "#523700", "#855a00", "#ab7600", "#cf9615", "#e8b84b", "#f6da94", "#fdf5dc"]
+      },
+      "signal-teal": {
+        "role": "secondary",
+        "displayName": "Signal Teal",
+        "canonical": "#0f766e",
+        "tonalRamp": ["#082c2a", "#0b4642", "#0d5e58", "#0f766e", "#1e998f", "#5eead4", "#99d6cb", "#e6f4f1"]
+      },
+      "signal-teal-bg": {
+        "role": "secondary",
+        "displayName": "Signal Teal Background",
+        "canonical": "#e6f4f1",
+        "tonalRamp": ["#102b28", "#18423e", "#225c56", "#317a72", "#519e96", "#83c4bc", "#bce0db", "#e6f4f1"]
+      },
+      "signal-teal-border": {
+        "role": "secondary",
+        "displayName": "Signal Teal Border",
+        "canonical": "#99d6cb",
+        "tonalRamp": ["#0f2c28", "#184740", "#22665c", "#31877b", "#52ab9f", "#78c4b9", "#99d6cb", "#e6f4f1"]
+      },
+      "verdict-danger": {
+        "role": "secondary",
+        "displayName": "Verdict Danger",
+        "canonical": "#b91c1c",
+        "tonalRamp": ["#3b0a0a", "#661111", "#8f1717", "#b91c1c", "#dc3f3f", "#f27979", "#fecaca", "#fef2f2"]
+      },
+      "verdict-danger-bg": {
+        "role": "secondary",
+        "displayName": "Verdict Danger Background",
+        "canonical": "#fef2f2",
+        "tonalRamp": ["#2a1416", "#4d1d21", "#75292f", "#9e3c43", "#c46269", "#e0959a", "#f5c9cc", "#fef2f2"]
+      },
+      "verdict-danger-border": {
+        "role": "secondary",
+        "displayName": "Verdict Danger Border",
+        "canonical": "#fecaca",
+        "tonalRamp": ["#381214", "#5c2228", "#853139", "#b04850", "#d47076", "#ec9ea2", "#fecaca", "#fef2f2"]
+      },
+      "verdict-abstain": {
+        "role": "secondary",
+        "displayName": "Verdict Abstain",
+        "canonical": "#5b21b6",
+        "tonalRamp": ["#200b42", "#371370", "#4a1b94", "#5b21b6", "#7c42d4", "#a87ce8", "#ddd6fe", "#f3e8ff"]
+      },
+      "verdict-abstain-bg": {
+        "role": "secondary",
+        "displayName": "Verdict Abstain Background",
+        "canonical": "#f3e8ff",
+        "tonalRamp": ["#241636", "#3d235c", "#583482", "#764ca8", "#9970c9", "#bd9ee0", "#dec9f5", "#f3e8ff"]
+      },
+      "verdict-abstain-border": {
+        "role": "secondary",
+        "displayName": "Verdict Abstain Border",
+        "canonical": "#ddd6fe",
+        "tonalRamp": ["#241636", "#3f2663", "#5c398c", "#7c55b3", "#9d7bd4", "#bfa7eb", "#ddd6fe", "#f5f1ff"]
+      },
+      "dark-record-surface": {
+        "role": "neutral",
+        "displayName": "Dark Record Surface",
+        "canonical": "#14181f",
+        "tonalRamp": ["#0b0d10", "#14181f", "#242a33", "#3e4654", "#606a7a", "#8a94a6", "#bcc4d0", "#eef1f6"]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Rule Border",
+        "canonical": "#2a303a",
+        "tonalRamp": ["#101318", "#2a303a", "#434c59", "#606a78", "#838d9c", "#a9b1bd", "#cfd5de", "#f0f2f5"]
+      },
+      "dark-border-strong": {
+        "role": "neutral",
+        "displayName": "Dark Border Strong",
+        "canonical": "#434c59",
+        "tonalRamp": ["#13171d", "#282f39", "#434c59", "#626d7d", "#848f9f", "#aab3c0", "#cfd5de", "#f0f2f6"]
+      },
+      "dark-text": {
+        "role": "neutral",
+        "displayName": "Dark Primary Text",
+        "canonical": "#f1f4f8",
+        "tonalRamp": ["#12161c", "#29303b", "#485261", "#6d788a", "#96a1b2", "#bfc7d4", "#dce2ea", "#f1f4f8"]
+      },
+      "dark-steel-muted": {
+        "role": "neutral",
+        "displayName": "Dark Steel Muted",
+        "canonical": "#a6afb9",
+        "tonalRamp": ["#161a20", "#2d343d", "#49525e", "#6a7482", "#8a94a0", "#a6afb9", "#cdd3da", "#f0f2f5"]
+      },
+      "dark-steel-faint": {
+        "role": "neutral",
+        "displayName": "Dark Steel Faint",
+        "canonical": "#8a94a0",
+        "tonalRamp": ["#15191f", "#2a313a", "#464f5b", "#66707e", "#8a94a0", "#aab2bc", "#cfd5dc", "#f0f2f5"]
+      },
+      "dark-alert-tint": {
+        "role": "primary",
+        "displayName": "Dark Alert Tint",
+        "canonical": "#24200e",
+        "tonalRamp": ["#171408", "#24200e", "#453d18", "#6e5c0a", "#9c8419", "#c9ae3b", "#ead87f", "#fbf5d6"]
+      },
+      "dark-alert-border": {
+        "role": "primary",
+        "displayName": "Dark Alert Border",
+        "canonical": "#6e5c0a",
+        "tonalRamp": ["#211c05", "#423707", "#6e5c0a", "#998010", "#c4a521", "#e3c84d", "#f5e38c", "#fcf6d4"]
+      },
+      "dark-apply": {
+        "role": "secondary",
+        "displayName": "Dark Signal Teal",
+        "canonical": "#5eead4",
+        "tonalRamp": ["#0a2925", "#10453f", "#18665d", "#248c80", "#38b8a8", "#5eead4", "#a3f5e8", "#e6fcf8"]
+      },
+      "dark-apply-bg": {
+        "role": "secondary",
+        "displayName": "Dark Signal Teal Background",
+        "canonical": "#102b28",
+        "tonalRamp": ["#091a18", "#102b28", "#1a4540", "#26635c", "#3b877e", "#63b0a7", "#9ed6cf", "#e3f5f3"]
+      },
+      "dark-apply-border": {
+        "role": "secondary",
+        "displayName": "Dark Signal Teal Border",
+        "canonical": "#1e4d47",
+        "tonalRamp": ["#0b211f", "#143632", "#1e4d47", "#2c6e66", "#42948a", "#6bbab0", "#a3dbd4", "#e6f7f5"]
+      },
+      "dark-danger": {
+        "role": "secondary",
+        "displayName": "Dark Verdict Danger",
+        "canonical": "#fca5a5",
+        "tonalRamp": ["#331012", "#591c1f", "#822a2e", "#ad3e43", "#d46166", "#eb8387", "#fca5a5", "#fee6e6"]
+      },
+      "dark-danger-bg": {
+        "role": "secondary",
+        "displayName": "Dark Verdict Danger Background",
+        "canonical": "#2a1416",
+        "tonalRamp": ["#1a0c0d", "#2a1416", "#4a2125", "#6e3237", "#944c52", "#ba757b", "#dbaeb2", "#f7e6e8"]
+      },
+      "dark-danger-border": {
+        "role": "secondary",
+        "displayName": "Dark Verdict Danger Border",
+        "canonical": "#5c2228",
+        "tonalRamp": ["#210c0e", "#3d161a", "#5c2228", "#82323a", "#aa4d56", "#cc7880", "#e6b0b5", "#fae8ea"]
+      },
+      "dark-abstain": {
+        "role": "secondary",
+        "displayName": "Dark Verdict Abstain",
+        "canonical": "#d8b4fe",
+        "tonalRamp": ["#231138", "#3b1d5e", "#572c8a", "#7842b8", "#9c67db", "#bc8ff2", "#d8b4fe", "#f4e8ff"]
+      },
+      "dark-abstain-bg": {
+        "role": "secondary",
+        "displayName": "Dark Verdict Abstain Background",
+        "canonical": "#241636",
+        "tonalRamp": ["#160d21", "#241636", "#3d255c", "#593885", "#7a54ad", "#a17fd1", "#ccb6eb", "#f2ebfc"]
+      },
+      "dark-abstain-border": {
+        "role": "secondary",
+        "displayName": "Dark Verdict Abstain Border",
+        "canonical": "#4c2d73",
+        "tonalRamp": ["#1c102b", "#331e4d", "#4c2d73", "#6b429e", "#8e63c4", "#b38ee0", "#d7c2f2", "#f4edfc"]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Route h1 headings inside .header-band paired with muted subtitles capped at 66ch."
+      },
+      "chapter-role": {
+        "displayName": "Chapter Role",
+        "purpose": "Hero current-role title inside the matte dark Current Chapter anchor card on /."
+      },
+      "pass-value": {
+        "displayName": "Pass Value",
+        "purpose": "Primary tabular numeric readouts inside .pass-strip segments and .market-banner stat boxes."
+      },
+      "brand-wordmark": {
+        "displayName": "Brand Wordmark",
+        "purpose": "Uppercase tracked PROVENA wordmark inside .site-nav."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Narrative copy, Career Compass summaries, and form prose capped at 68ch."
+      },
+      "table-cell": {
+        "displayName": "Table Cell",
+        "purpose": "Ledger body cells, source names, and form inputs across operational tables."
+      },
+      "section-heading": {
+        "displayName": "Section Heading",
+        "purpose": "Uppercase monospace h2 section titles (.gb-section-title) and primary button labels."
+      },
+      "field-label": {
+        "displayName": "Field Label",
+        "purpose": "Uppercase monospace labels for .pass-label, table headers (th), form labels, and .kit-label."
+      },
+      "mono-data": {
+        "displayName": "Mono Data",
+        "purpose": "Tabular monospace fit scores, coverage percentages, observed counts, and ISO dates."
+      },
+      "badge-label": {
+        "displayName": "Badge Label",
+        "purpose": "High-weight uppercase Protocol v1 verdict badges (.badge and .verdict)."
+      },
+      "micro-tag": {
+        "displayName": "Micro Tag",
+        "purpose": "Inline NEW and STALE signal-yellow attention tags inside ledger rows."
+      }
+    },
+    "shadows": [
+      {
+        "name": "badge-subtle",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.05)",
+        "purpose": "Light separation on Attention Inbox verdict badges against tinted rows."
+      },
+      {
+        "name": "cv-sheet-paper",
+        "value": "0 8px 24px rgba(11, 13, 16, 0.08)",
+        "purpose": "Physical paper preview lift exclusively on .cv-sheet in the Identity studio."
+      },
+      {
+        "name": "bottom-sheet-drawer",
+        "value": "0 -8px 28px rgba(0, 0, 0, 0.22)",
+        "purpose": "Upward elevation for the mobile /cv Projection Settings bottom sheet drawer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-control",
+        "value": "140ms ease",
+        "purpose": "Buttons, tabs, ledger rows, and copy feedback hover/active state shifts."
+      },
+      {
+        "name": "transition-nav",
+        "value": "150ms ease",
+        "purpose": "Top navigation links and theme-toggle hover transitions."
+      },
+      {
+        "name": "transition-overlay",
+        "value": "200ms ease-out",
+        "purpose": "Bottom-sheet modal backdrop fade."
+      },
+      {
+        "name": "transition-sheet",
+        "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Mobile bottom-sheet slide-up entrance and dismissal."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms !important",
+        "purpose": "Global prefers-reduced-motion override disabling animations and transitions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "table-compact-viewport", "value": "640px" },
+      { "name": "table-compact-container", "value": "40rem" },
+      { "name": "kit-stack", "value": "44rem" },
+      { "name": "nav-mobile", "value": "720px" },
+      { "name": "split-view-container", "value": "54rem" },
+      { "name": "cv-studio-container", "value": "64rem" },
+      { "name": "content-max", "value": "76rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Top Navigation Bar",
+      "kind": "nav",
+      "refersTo": "site-nav",
+      "description": "Full-width matte #0b0d10 gate-board header with geometric 6-cell mark, 5 route links with #ffd400 active underline, and theme toggle.",
+      "html": "<nav class=\"ds-site-nav\"><div class=\"ds-nav-inner\"><div class=\"ds-brand-group\"><svg class=\"ds-brand-mark\" width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" fill=\"none\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"4\" height=\"4\" rx=\"0.5\" fill=\"currentColor\"/><rect x=\"7\" y=\"1\" width=\"10\" height=\"4\" rx=\"0.5\" fill=\"currentColor\" opacity=\"0.45\"/><rect x=\"1\" y=\"7\" width=\"4\" height=\"4\" rx=\"0.5\" fill=\"#FFD400\"/><rect x=\"7\" y=\"7\" width=\"10\" height=\"4\" rx=\"0.5\" fill=\"currentColor\"/><rect x=\"1\" y=\"13\" width=\"4\" height=\"4\" rx=\"0.5\" fill=\"currentColor\"/><rect x=\"7\" y=\"13\" width=\"6\" height=\"4\" rx=\"0.5\" fill=\"currentColor\" opacity=\"0.45\"/></svg><a class=\"ds-brand\" href=\"#\">Provena</a></div><div class=\"ds-links\"><a href=\"#\">Story</a><a href=\"#\">Identity</a><a href=\"#\">Sources</a><a class=\"ds-active\" href=\"#\">Inbox</a><a href=\"#\">Applications</a></div><button class=\"ds-theme-toggle\" type=\"button\" aria-label=\"Toggle dark mode\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41\"/></svg></button></div></nav>",
+      "css": ".ds-site-nav { background: #0b0d10; color: #f1f4f8; border-bottom: 1px solid #242a33; font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-nav-inner { max-width: 76rem; margin: 0 auto; padding: 0 1.5rem; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; } .ds-brand-group { display: inline-flex; align-items: center; gap: 0.625rem; } .ds-brand-mark { display: block; color: #f1f4f8; } .ds-brand { font-weight: 800; font-size: 0.9375rem; letter-spacing: 0.1em; text-transform: uppercase; color: #ffffff; text-decoration: none; } .ds-links { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.25rem 1.5rem; } .ds-links a { display: inline-flex; align-items: center; min-height: 56px; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.01em; color: #9ba4b0; text-decoration: none; border-bottom: 3px solid transparent; transition: color 150ms ease, border-color 150ms ease; } .ds-links a:hover { color: #ffffff; } .ds-links a:focus-visible { outline: 2px solid #ffd400; outline-offset: -2px; } .ds-links a.ds-active { color: #ffffff; font-weight: 700; border-bottom-color: #ffd400; } .ds-theme-toggle { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: #1c2127; color: #d8dee6; border: 1px solid #303742; border-radius: 3px; cursor: pointer; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; } .ds-theme-toggle:hover { background: #262d36; color: #ffffff; border-color: #4b5563; } .ds-theme-toggle:focus-visible { outline: 2px solid #ffd400; outline-offset: 2px; } .ds-theme-toggle:active { background: #14181f; }"
+    },
+    {
+      "name": "Segmented Pass Strip",
+      "kind": "custom",
+      "refersTo": "pass-strip",
+      "description": "Signature boarding-pass summary strip with dashed segment perforations and an optional dark downstream terminal cell.",
+      "html": "<div class=\"ds-pass-strip\"><div class=\"ds-pass-seg\"><div class=\"ds-pass-label\">Observation Sources</div><div class=\"ds-pass-val\">4 Active</div><div class=\"ds-pass-sub\">Continuous background sync</div></div><div class=\"ds-pass-seg\"><div class=\"ds-pass-label\">Opportunities Evaluated</div><div class=\"ds-pass-val\">4,147</div><div class=\"ds-pass-sub\">Deterministic Protocol v1</div></div><div class=\"ds-pass-seg\"><div class=\"ds-pass-label\">Require Attention</div><div class=\"ds-pass-val ds-accent-alert\">3</div><div class=\"ds-pass-sub\">New items stay lit until decided</div></div><div class=\"ds-pass-seg ds-pass-dark\"><div class=\"ds-pass-label\">Feeds &amp; Adapters</div><div class=\"ds-pass-val\">Source Catalog</div><a class=\"ds-pass-link\" href=\"#\">Manage Sources →</a></div></div>",
+      "css": ".ds-pass-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); background: #ffffff; border: 1px solid #cdd2d9; border-radius: 4px; overflow: hidden; font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-pass-seg { padding: 0.9375rem 1.125rem; border-right: 1px dashed #9fa7b2; display: flex; flex-direction: column; justify-content: center; } .ds-pass-seg:last-child { border-right: none; } .ds-pass-seg.ds-pass-dark { background: #0b0d10; color: #f1f4f8; border-right: none; } .ds-pass-label { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #636a73; margin-bottom: 0.25rem; } .ds-pass-dark .ds-pass-label, .ds-pass-dark .ds-pass-sub { color: #9ba4b0; } .ds-pass-val { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: #0b0d10; line-height: 1.2; } .ds-pass-dark .ds-pass-val { color: #ffffff; } .ds-pass-val.ds-accent-alert { color: #855a00; } .ds-pass-sub { font-size: 0.8125rem; color: #525860; margin-top: 0.2rem; } .ds-pass-link { display: inline-flex; align-items: center; gap: 0.375rem; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #ffd400; text-decoration: none; margin-top: 0.35rem; } .ds-pass-link:hover { text-decoration: underline; } .ds-pass-link:focus-visible { outline: 2px solid #ffd400; outline-offset: 2px; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast uppercase monospace primary action button (#0b0d10 in light mode, #ffd400 in dark mode).",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">+ Connect Source</button>",
+      "css": ".ds-btn-primary { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.5625rem 1rem; min-height: 40px; background: #0b0d10; color: #ffffff; border: 1px solid #0b0d10; border-radius: 3px; cursor: pointer; transition: background 140ms ease; } .ds-btn-primary:hover { background: #1c2127; } .ds-btn-primary:focus-visible { outline: 2px solid #ffd400; outline-offset: 2px; } .ds-btn-primary:active { background: #0b0d10; transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Compact bordered action for table rows, sync triggers, and clipboard copy controls.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Sync</button>",
+      "css": ".ds-btn-secondary { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.375rem 0.75rem; min-height: 32px; background: #ffffff; color: #0b0d10; border: 1px solid #9fa7b2; border-radius: 3px; cursor: pointer; transition: background 140ms ease, border-color 140ms ease; } .ds-btn-secondary:hover { background: #f3f5f8; border-color: #0b0d10; } .ds-btn-secondary:focus-visible { outline: 2px solid #ffd400; outline-offset: 2px; } .ds-btn-secondary:active { background: #e6e8eb; }"
+    },
+    {
+      "name": "Triage Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-button",
+      "description": "Attention Inbox semantic tab bar with tabular count pills that illuminate in #ffd400 only when Needs Attention > 0.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab-btn ds-tab-active\" type=\"button\">Needs Attention <span class=\"ds-count-pill ds-has-items\">3</span></button><button class=\"ds-tab-btn\" type=\"button\">Worth Considering <span class=\"ds-count-pill\">12</span></button><button class=\"ds-tab-btn\" type=\"button\">Unresolved <span class=\"ds-count-pill\">48</span></button><button class=\"ds-tab-btn\" type=\"button\">Decided <span class=\"ds-count-pill\">19</span></button></div>",
+      "css": ".ds-tabs { display: flex; flex-wrap: wrap; gap: 0.375rem; } .ds-tab-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5625rem 0.9375rem; font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.875rem; font-weight: 600; border: 1px solid #cdd2d9; border-radius: 3px; background: #ffffff; color: #525860; cursor: pointer; transition: background 140ms ease, color 140ms ease, border-color 140ms ease; } .ds-tab-btn:hover { color: #0b0d10; border-color: #9fa7b2; } .ds-tab-btn:focus-visible { outline: 2px solid #ffd400; outline-offset: 2px; } .ds-tab-btn:active { background: #f3f5f8; } .ds-tab-btn.ds-tab-active { background: #0b0d10; color: #ffffff; border-color: #0b0d10; } .ds-count-pill { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; background: #f3f5f8; color: #525860; padding: 0.1rem 0.45rem; border-radius: 2px; } .ds-count-pill.ds-has-items { background: #ffd400; color: #0b0d10; }"
+    },
+    {
+      "name": "Verdict & Attention Badges",
+      "kind": "chip",
+      "refersTo": "badge-apply",
+      "description": "Four-verdict Protocol v1 semantic badges plus the inline NEW attention micro-tag.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-strong\">strong-candidate</span><span class=\"ds-badge ds-consider\">consider</span><span class=\"ds-badge ds-abstain\">abstain</span><span class=\"ds-badge ds-skip\">skip</span><span class=\"ds-new-tag\">NEW</span></div>",
+      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; } .ds-badge { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 0.3rem 0.65rem; border-radius: 2px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); } .ds-badge.ds-strong { background: #e6f4f1; color: #0f766e; border: 1px solid #99d6cb; } .ds-badge.ds-consider { background: #ffd400; color: #0b0d10; border: 1px solid #e5be00; } .ds-badge.ds-abstain { background: #f3e8ff; color: #5b21b6; border: 1px solid #ddd6fe; } .ds-badge.ds-skip { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; } .ds-new-tag { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: #ffd400; color: #0b0d10; padding: 0.125rem 0.375rem; border-radius: 2px; }"
+    },
+    {
+      "name": "Text Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "40px crisp-bordered input paired with an uppercase JetBrains Mono field label.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-url\">Career Page URL</label><input class=\"ds-input\" id=\"ds-url\" type=\"url\" placeholder=\"https://boards.greenhouse.io/stripe\" /></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 0.375rem; max-width: 24rem; } .ds-label { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #636a73; } .ds-input { width: 100%; min-height: 40px; padding: 0.5625rem 0.75rem; font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.875rem; color: #0b0d10; background: #ffffff; border: 1px solid #9fa7b2; border-radius: 3px; transition: border-color 140ms ease; } .ds-input:hover { border-color: #525860; } .ds-input:focus-visible { outline: 2px solid #ffd400; outline-offset: 2px; border-color: #0b0d10; }"
+    },
+    {
+      "name": "Opportunity Ledger Row",
+      "kind": "card",
+      "refersTo": "tag-attention",
+      "description": "Tabular Attention Inbox ledger showing an unacknowledged yellow-tinted NEW row above a receded decided row.",
+      "html": "<table class=\"ds-opp-table\"><thead><tr><th>Opportunity</th><th>Verdict</th><th>Prof Fit</th><th>Evidence</th></tr></thead><tbody><tr class=\"ds-row-new\"><td><span class=\"ds-opp-title\">Staff Systems Engineer</span><span class=\"ds-new-tag\">NEW</span><div class=\"ds-opp-meta\">at Stripe</div></td><td><span class=\"ds-badge ds-strong\">strong-candidate</span></td><td class=\"ds-num\">8.7</td><td class=\"ds-num\">84%</td></tr><tr class=\"ds-row-receded\"><td><span class=\"ds-opp-title\">Backend Engineer</span><div class=\"ds-opp-meta\">at Linear</div></td><td><span class=\"ds-badge ds-consider\">consider</span></td><td class=\"ds-num\">6.4</td><td class=\"ds-num\">62%</td></tr></tbody></table>",
+      "css": ".ds-opp-table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #cdd2d9; border-radius: 4px; overflow: hidden; font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-opp-table th, .ds-opp-table td { padding: 0.875rem 1rem; text-align: left; font-size: 0.875rem; border-bottom: 1px solid #cdd2d9; vertical-align: middle; } .ds-opp-table tbody tr:last-child td { border-bottom: none; } .ds-opp-table th { background: #f3f5f8; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #636a73; } .ds-opp-table tbody tr:hover td { background: #f3f5f8; } .ds-opp-table tbody tr.ds-row-new td { background: #fffbeb; } .ds-opp-table tbody tr.ds-row-receded { opacity: 0.62; } .ds-opp-title { font-weight: 700; color: #0b0d10; font-size: 0.9375rem; } .ds-opp-meta { color: #525860; font-size: 0.8125rem; margin-top: 0.125rem; } .ds-num { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: #525860; } .ds-new-tag { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: #ffd400; color: #0b0d10; padding: 0.125rem 0.375rem; border-radius: 2px; margin-left: 0.5rem; vertical-align: middle; } .ds-badge { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 0.3rem 0.65rem; border-radius: 2px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; } .ds-badge.ds-strong { background: #e6f4f1; color: #0f766e; border: 1px solid #99d6cb; } .ds-badge.ds-consider { background: #ffd400; color: #0b0d10; border: 1px solid #e5be00; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Live Gate Board",
+    "overview": "Provena Web treats career operations like an airport departure board and printed boarding pass: high-contrast, scannable in two seconds, and quiet until something actually changes. A full-width matte black header anchors every route above a cool steel-grey panel ground, framing crisp white record surfaces partitioned by hairline solid rules and dashed ticket perforations. Everything that is handled, deterministic, or already decided recedes into neutral ink and steel; only unacknowledged opportunities, stale follow-ups, and active focus states light up in signal yellow.\n\nThe system explicitly rejects noisy SaaS job-board feeds, marketing gradients, rounded pill-heavy cards, and generic indigo-grey documentation chrome. Because Provena exists to preserve human attention per correct decision, decoration is treated as visual debt: structure comes from crisp 1px borders, tabular numerals, uppercase monospace field labels, and disciplined color restraint.",
+    "keyCharacteristics": [
+      "Matte black top navigation bar (`#0b0d10`) with geometric 6-cell board mark and `#ffd400` active route underline.",
+      "Segmented boarding-pass summary strips (`.pass-strip`) with dashed internal dividers and an optional dark terminal segment for downstream navigation.",
+      "Strict signal-yellow (`#ffd400`) restraint reserved exclusively for active focus, `NEW` / `STALE` / `CONSIDER` states, and unacknowledged attention counts.",
+      "Tabular monospace telemetry (`JetBrains Mono` with `tabular-nums`) paired with geometric sans-serif hierarchy (`Archivo`).",
+      "Full light and dark theme parity persisted via `localStorage` (`provena-theme`) with zero pre-paint flash."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Yellow Restraint Rule",
+        "body": "Signal Yellow (`#ffd400`) is an attention interrupt, never ambient branding; if a row or count is already decided or zero, it must return to neutral steel or panel ink so unacknowledged items retain instant pop-out contrast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Matte Header Anchor Rule",
+        "body": "The top navigation bar stays matte `#0b0d10` in both light and dark modes so route identity and the `#ffd400` active underline never shift across theme toggles.",
+        "section": "colors"
+      },
+      {
+        "name": "The Four-Verdict Chromatic Separation Rule",
+        "body": "Deterministic Protocol v1 outcomes map one-to-one to distinct hue families—Teal for `STRONG-CANDIDATE`/`APPLY`, Signal Yellow for `CONSIDER`, Purple for `ABSTAIN`, and Red for `SKIP`—never reusing Teal or Red for generic decorative UI.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Ledger Rule",
+        "body": "Every score, count, percentage, and date inside `.pass-val`, `.gb-mono`, `.source-num`, `.date-cell`, and opportunity table columns 3–5 must apply `font-variant-numeric: tabular-nums` so numbers scan vertically without jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Border-Over-Shadow Rule",
+        "body": "Work panels, tables, and pass strips never use `box-shadow`; separation comes from 1px `#cdd2d9` borders (`#2a303a` in dark mode) against the contrasting panel ground.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reserve `#ffd400` strictly for active route underlines, `:focus-visible` outlines, `NEW` / `STALE` / `CONSIDER` tags, non-zero attention counts, and dark-mode primary CTAs.",
+      "Do use `JetBrains Mono` with `font-variant-numeric: tabular-nums` for every metric, score, date, percentage, and uppercase field label.",
+      "Do separate internal segments of `.pass-strip`, `.chapter`, `.compass`, and `.market-banner` with `1px dashed var(--c-border-strong)` while framing outer containers with `1px solid var(--c-border)`.",
+      "Do maintain full light and dark token parity via the `--gb-*` and `--c-*` custom properties in `src/shell.ts` so `THEME_INIT_SCRIPT` switches cleanly without flashes.",
+      "Do respect `@media (prefers-reduced-motion: reduce)` (`0.01ms !important` transitions) and `@media print` rules on `/cv`."
+    ],
+    "donts": [
+      "Don't apply `box-shadow` to work panels, tables, or `.pass-strip` containers; rely on 1px borders and `#e6e8eb` vs `#ffffff` tonal separation.",
+      "Don't use pill radii (`9999px`) or circular status dots; keep tags and status squares at `2px`, controls at `3px`, and panels at `4px`.",
+      "Don't tint zero-count pills, decided rows, or decorative headers with `#ffd400`; idle states must recede into neutral steel (`#525860` / `#636a73`).",
+      "Don't hardcode light-only text or background colors inside route templates when a `--c-*` or `--gb-*` semantic token exists (except intentional always-dark anchors like `.site-nav`, `.pass-dark`, and `.chapter`).",
+      "Don't introduce decorative gradients, marketing hero illustrations, or competing accent hues outside the four semantic verdict channels."
+    ]
+  }
+}

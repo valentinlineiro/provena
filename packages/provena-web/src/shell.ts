@@ -21,24 +21,23 @@ const MOON_SVG =
   '</svg>'
 
 export function siteNav(section: 'story' | 'prepare' | 'evaluate' | 'opportunities' | 'sources' | 'applications', navClass = 'site'): string {
+  const activeSection = section === 'story' ? 'opportunities' : section
   const link = (label: string, href: string, active: boolean) =>
-    '<a' + (active ? ' class="active"' : '') + ' href="' + href + '">' + label + '</a>'
+    '<a' + (active ? ' class="active" aria-current="page"' : '') + ' href="' + href + '">' + label + '</a>'
   const sections = [
-    { label: 'Story', href: '/', id: 'story' as const },
-    { label: 'Identity', href: '/cv', id: 'prepare' as const },
+    { label: 'Inbox', href: '/', id: 'opportunities' as const },
     { label: 'Sources', href: '/sources', id: 'sources' as const },
-    { label: 'Inbox', href: '/opportunities', id: 'opportunities' as const },
-    { label: 'Applications', href: '/applications', id: 'applications' as const },
+    { label: 'Identity', href: '/cv', id: 'prepare' as const },
   ]
   return (
-    '<nav class="' + navClass + '">' +
+    '<nav class="' + navClass + '" aria-label="Primary">' +
     '<div class="nav-inner">' +
     '<div class="nav-left">' +
     '<div class="brand-group">' +
     BRAND_MARK_SVG +
     '<a class="brand" href="/">Provena</a>' +
     '</div>' +
-    '<div class="links">' + sections.map(s => link(s.label, s.href, s.id === section)).join('') + '</div>' +
+    '<div class="links">' + sections.map(s => link(s.label, s.href, s.id === activeSection)).join('') + '</div>' +
     '</div>' +
     '<button class="theme-toggle" type="button" onclick="' +
     'var d=document.documentElement,' +
@@ -85,16 +84,18 @@ export function renderAppShell(
     '</div>' +
     '</main>' +
     '<footer class="site-footer"><div class="site-footer-inner">' +
-    '<span>Provena · Deterministic Protocol v1 (Zero-LLM)</span>' +
-    '<a href="https://github.com/valentinlineiro/provena#readme" target="_blank" rel="noopener noreferrer">Documentation &amp; Protocol v1</a>' +
+    '<span>Provena · Rule-based evaluation · No AI guesswork</span>' +
+    '<div class="footer-links">' +
+    '<a href="/applications">Applications</a>' +
+    '<a href="/kit">Application Kit</a>' +
+    '<a href="https://github.com/valentinlineiro/provena#readme" target="_blank" rel="noopener noreferrer">Documentation</a>' +
+    '</div>' +
     '</div></footer>' +
     '</div>' +
     '<script>' +
     '(function(){' +
     'var tb=document.querySelector(".theme-toggle");' +
     'if(tb){tb.setAttribute("aria-pressed",String(document.documentElement.classList.contains("dark")));}' +
-    'var sn=document.querySelector(".site-nav");if(sn){sn.setAttribute("aria-label","Primary");}' +
-    'var ac=document.querySelector(".site-nav a.active");if(ac){ac.setAttribute("aria-current","page");}' +
     'const s=new Set([location.pathname]);' +
     'function p(a){' +
     'const h=a.getAttribute("href");' +
@@ -269,6 +270,17 @@ a { color: inherit; text-underline-offset: 0.2em; }
 p { text-wrap: pretty; }
 h1, h2, h3 { text-wrap: balance; }
 .mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .app-shell { display: flex; flex-direction: column; min-height: 100vh; background: var(--c-page-bg); }
 .skip-link {
@@ -314,6 +326,7 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .site-footer-inner a { color: var(--c-text-muted); text-decoration: none; font-weight: 500; }
 .site-footer-inner a:hover { color: var(--c-accent-text); text-decoration: underline; }
+.footer-links { display: inline-flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 .app-header { padding: 0; }
 
 .site-nav {
@@ -461,7 +474,7 @@ h1, h2, h3 { text-wrap: balance; }
   inset: auto 0 0 0;
   background: var(--c-surface);
   border-top: 1px solid var(--c-border);
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding: 1.5rem;
   max-height: 85vh;
   overflow-y: auto;

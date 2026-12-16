@@ -55,56 +55,56 @@ colors:
   dark-verdict-danger-border: "rgba(251, 113, 133, 0.3)"
 typography:
   page-title:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.625rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.025em"
   stat-value:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.02em"
     fontFeature: "tnum"
   chapter-role:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.02em"
   brand-wordmark:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.015em"
   body:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0em"
   ui-control:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.5
     letterSpacing: "0em"
   section-heading:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "-0.01em"
   label:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0em"
   table-header:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.3
@@ -117,7 +117,7 @@ typography:
     letterSpacing: "0em"
     fontFeature: "tnum"
   badge-label:
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 800
     lineHeight: 1.2
@@ -279,7 +279,7 @@ A quiet, high-legibility cool-slate neutral palette with one restrained indigo a
 
 ## Typography
 
-**UI & Body Font:** `Inter` (`'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`, weights 400–800) carries all navigation, headings, prose, form labels, and controls with tight negative tracking on headings and clean sentence-case labels.
+**UI & Body Font:** `Inter` (`'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`, weights 400–800) carries all navigation, headings, prose, form labels, and controls with tight negative tracking on headings and clean sentence-case labels.
 
 **Data & Telemetry Font:** `JetBrains Mono` (`'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`, weights 400–600) is used strictly for tabular numerals, coverage scores, timestamps, ISO dates, source URLs, evaluation traces, and JSON/Markdown projections—never for prose headings or button labels.
 

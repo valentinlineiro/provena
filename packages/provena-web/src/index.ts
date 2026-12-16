@@ -329,7 +329,7 @@ h2 {
   padding: 1.125rem 1.25rem;
   margin-bottom: 0.75rem;
 }
-.experience .role { font-weight: 600; font-size: 1rem; color: var(--c-text); }
+.experience .role { font-weight: 600; font-size: 0.9375rem; color: var(--c-text); }
 .experience .org { color: var(--c-text-muted); font-size: 0.875rem; margin-top: 0.125rem; }
 .experience .dates {
   font-family: var(--font-mono);
@@ -349,7 +349,7 @@ h2 {
   padding: 0.1875rem 0.5625rem;
   border-radius: var(--radius-pill);
 }
-.ok {
+#captures-empty.ok {
   color: var(--c-apply);
   font-size: 0.875rem;
   font-weight: 500;
@@ -463,11 +463,12 @@ ${renderAppShell(
   '<section id="add-form" class="hidden">' +
   '<div class="composer">' +
   '<div class="quick" id="quick"></div>' +
-  '<textarea id="content" placeholder="I just..."></textarea>' +
-  '<div class="action-bar">' +
-  '<button onclick="save()">Add to my story</button>' +
+  '<textarea id="content" aria-label="Add evidence to your story" placeholder="I just..."></textarea>' +
+  '<div class="action-bar" style="display:flex;gap:0.5rem;">' +
+  '<button id="save-capture-btn" onclick="save()">Add to my story</button>' +
+  '<button type="button" onclick="hideAdd()" style="width:auto;background:var(--c-surface);color:var(--c-text);border-color:var(--c-border-strong);">Cancel</button>' +
   '</div>' +
-  '<p id="status"></p>' +
+  '<p id="status" role="status" aria-live="polite"></p>' +
   '</div>' +
   '</section>' +
   '<section>' +
@@ -505,6 +506,11 @@ ${renderAppShell(
   '</div>'
 )}
 <script>
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  })
+}
 const profile = ${JSON.stringify(profile)}
 const timeline = ${JSON.stringify(TIMELINE)}
 
@@ -524,15 +530,15 @@ document.getElementById('compass').innerHTML = ${JSON.stringify(COMPASS_HTML)}
 
 document.getElementById('experiences').innerHTML = timeline.experiences.map(e => {
   const dates = e.end ? e.start + ' — ' + e.end : e.start + ' — present'
-  return '<div class="experience"><div class="role">' + e.title + '</div>' +
-    '<div class="org">' + e.organization + '</div>' +
-    '<div class="dates">' + dates + '</div>' +
+  return '<div class="experience"><div class="role">' + esc(e.title) + '</div>' +
+    '<div class="org">' + esc(e.organization) + '</div>' +
+    '<div class="dates">' + esc(dates) + '</div>' +
     (e.hitos ? '<div class="hitos">' + e.hitos + (e.hitos === 1 ? ' milestone' : ' milestones') + '</div>' : '') +
-    '<div class="caps">' + e.capabilities.map(c => '<span class="tag">' + c + '</span>').join('') + '</div></div>'
+    '<div class="caps">' + e.capabilities.map(c => '<span class="tag">' + esc(c) + '</span>').join('') + '</div></div>'
 }).join('')
 
 const PROMPTS = ['I just finished…', 'I learned…', 'I achieved…', 'I am working on…']
-document.getElementById('quick').innerHTML = PROMPTS.map(p => '<button onclick="setPrompt(\\'' + p + '\\')">' + p.replace('…', '') + '</button>').join('')
+document.getElementById('quick').innerHTML = PROMPTS.map(p => '<button type="button" onclick="setPrompt(\\'' + p + '\\')">' + p.replace('…', '') + '</button>').join('')
 
 function setPrompt(p) {
   const ta = document.getElementById('content')
@@ -544,6 +550,12 @@ function setPrompt(p) {
 function showAdd() {
   document.getElementById('add-form').classList.remove('hidden')
   document.getElementById('add-form').scrollIntoView({ behavior: 'smooth' })
+  document.getElementById('content').focus()
+}
+
+function hideAdd() {
+  document.getElementById('add-form').classList.add('hidden')
+  document.getElementById('status').textContent = ''
 }
 
 function chapterClick() {
@@ -584,27 +596,33 @@ async function loadCaptures() {
     document.getElementById('captures-empty').classList.remove('hidden')
   } else {
     document.getElementById('captures').innerHTML = inbox.map(c =>
-      '<div class="capture"><p>' + c.content + '</p><time>' + c.createdAt + '</time></div>'
+      '<div class="capture"><p>' + esc(c.content) + '</p><time>' + esc(c.createdAt) + '</time></div>'
     ).join('')
   }
 }
 
 async function save() {
+  const btn = document.getElementById('save-capture-btn')
   const content = document.getElementById('content').value.trim()
   if (!content) return
+  if (btn) btn.disabled = true
   document.getElementById('status').textContent = 'Saving...'
-  const res = await fetch('/api/capture', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content }),
-  })
-  if (res.ok) {
-    document.getElementById('status').textContent = 'Added to your story.'
-    document.getElementById('content').value = ''
-    fire('capture_created')
-    loadCaptures()
-  } else {
-    document.getElementById('status').textContent = 'Error: ' + (await res.text())
+  try {
+    const res = await fetch('/api/capture', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+    })
+    if (res.ok) {
+      document.getElementById('status').textContent = 'Added to your story.'
+      document.getElementById('content').value = ''
+      fire('capture_created')
+      loadCaptures()
+    } else {
+      document.getElementById('status').textContent = 'Error: ' + (await res.text())
+    }
+  } finally {
+    if (btn) btn.disabled = false
   }
 }
 
@@ -618,10 +636,10 @@ async function loadMarketSummary() {
       const srcData = await srcRes.json()
       const sources = Array.isArray(srcData.sources) ? srcData.sources : []
       const countEl = document.getElementById('home-sources-count')
-      if (countEl) countEl.textContent = sources.length + (sources.length === 1 ? ' Feed' : ' Feeds')
+      if (countEl) countEl.textContent = String(sources.length)
       const obsEl = document.getElementById('home-observed-count')
       if (obsEl) {
-        const total = sources.reduce((acc, s) => acc + (Number(String(s.jobsObserved).replace(/,/g, '')) || 0), 0)
+        const total = sources.reduce((acc, s) => acc + (parseInt(String(s.jobsObserved).replace(/,/g, ''), 10) || 0), 0)
         obsEl.textContent = total.toLocaleString()
       }
     }
@@ -740,7 +758,9 @@ ${APP_SHELL_CSS}
 
 @container page (max-width: 63.9375rem) {
   .cv-workspace-sidebar { display: none; }
-  .cv-sheet { transform: scale(min(1, calc((100vw - 3rem) / 800))); transform-origin: top center; }
+  .cv-sheet { padding: 0; overflow-x: visible; }
+  .cv-sheet .cv-document { padding: 1.25rem !important; max-width: 100% !important; width: 100% !important; }
+  .cv-sheet .cv-document-article-header { flex-direction: column !important; align-items: flex-start !important; gap: 0.2rem; }
 }
 
 @container page (min-width: 64rem) {
@@ -756,6 +776,11 @@ ${APP_SHELL_CSS}
 }
 
 ${htmlRenderer.renderStyles()}
+
+@media screen {
+  .cv-sheet .cv-chip { font-size: 0.75rem !important; line-height: 1.35 !important; padding: 0.15rem 0.5rem !important; }
+  .cv-sheet .summary, .cv-sheet .cv-document-article p { max-width: 72ch; }
+}
 
 label {
   display: block;
@@ -827,18 +852,14 @@ pre {
   overflow: auto;
 }
 .meta {
-  background: var(--c-consider-bg);
-  border: 1px solid var(--c-consider-border);
-  border-radius: var(--radius-sm);
-  padding: 0.625rem 0.75rem;
+  border-top: 1px solid var(--c-border);
+  padding-top: 0.75rem;
   font-size: 0.8125rem;
   color: var(--c-consider);
   margin-top: 0.875rem;
   display: none;
 }
 .meta.meta-neutral {
-  background: var(--c-surface-subtle);
-  border-color: var(--c-border);
   color: var(--c-text-muted);
 }
 .row { display: flex; gap: 0.5rem; }
@@ -900,17 +921,17 @@ ${renderAppShell(
   '<label>Recommended focus (derived from Compass strengths)</label>' +
   '<div class="check" id="caps"></div>' +
   '</section>' +
-  '<div class="meta meta-neutral" id="meta"></div>' +
-  '<div class="meta" id="readiness"></div>' +
+  '<div class="meta meta-neutral" id="meta" data-meta="count"></div>' +
+  '<div class="meta" id="readiness" data-meta="readiness"></div>' +
   '<div class="your-cv">Export</div>' +
   '<div class="row">' +
   '<button onclick="exportPdf()">Download PDF</button>' +
   '<button class="btn-secondary" onclick="exportJsonResume()">JSON Resume</button>' +
   '</div>' +
   '</aside>' +
-  '<main class="cv-canvas">' +
+  '<div class="cv-canvas">' +
   '<div class="cv-sheet" id="sheet"></div>' +
-  '</main>' +
+  '</div>' +
   '</div>' +
   '<div class="action-bar cv-action-bar">' +
   '<div class="row">' +
@@ -919,14 +940,14 @@ ${renderAppShell(
   '</div>' +
   '</div>' +
   '<div class="bottom-sheet-overlay" onclick="closeCustomize()"></div>' +
-  '<div class="bottom-sheet">' +
+  '<div class="bottom-sheet" inert>' +
   '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">' +
-  '<h2 style="font-size:1rem;font-weight:700;">Projection Settings</h2>' +
+  '<h2 style="font-size:0.9375rem;font-weight:700;">Projection Settings</h2>' +
   '<button type="button" class="btn-secondary" onclick="closeCustomize()" style="width:auto;margin-top:0;padding:0.375rem 0.75rem;">Done</button>' +
   '</div>' +
   '<section>' +
-  '<label for="role">Target role</label>' +
-  '<input id="role" list="roles-bs" placeholder="Staff Software Engineer">' +
+  '<label for="role-bs">Target role</label>' +
+  '<input id="role-bs" data-field="role" list="roles-bs" placeholder="Staff Software Engineer">' +
   '<datalist id="roles-bs">' +
   '<option value="Senior Software Engineer">' +
   '<option value="Staff Software Engineer">' +
@@ -934,15 +955,15 @@ ${renderAppShell(
   '</datalist>' +
   '</section>' +
   '<section>' +
-  '<label for="audience">Audience</label>' +
-  '<select id="audience">' +
+  '<label for="audience-bs">Audience</label>' +
+  '<select id="audience-bs" data-field="audience">' +
   '<option value="hiring-manager">Hiring manager</option>' +
   '<option value="recruiter">Recruiter</option>' +
   '</select>' +
   '</section>' +
   '<section>' +
   '<label>Professional summary</label>' +
-  '<div class="check"><label><input type="checkbox" id="autoSummary"> Auto-generate from canonical identity</label></div>' +
+  '<div class="check"><label><input type="checkbox" id="autoSummary-bs" data-field="autoSummary"> Auto-generate from canonical identity</label></div>' +
   '</section>' +
   '<section>' +
   '<label>Included experience</label>' +
@@ -952,8 +973,13 @@ ${renderAppShell(
   '<label>Recommended focus (derived from Compass strengths)</label>' +
   '<div class="check" id="caps-bs"></div>' +
   '</section>' +
-  '<div class="meta meta-neutral" id="meta"></div>' +
-  '<div class="meta" id="readiness"></div>' +
+  '<div class="meta meta-neutral" id="meta-bs" data-meta="count"></div>' +
+  '<div class="meta" id="readiness-bs" data-meta="readiness"></div>' +
+  '<div class="your-cv">Export</div>' +
+  '<div class="row">' +
+  '<button type="button" onclick="exportPdf()">Download PDF</button>' +
+  '<button type="button" class="btn-secondary" onclick="exportJsonResume()">JSON Resume</button>' +
+  '</div>' +
   '</div>'
 )}
 <script>
@@ -962,16 +988,24 @@ const suggestions = ${JSON.stringify(SUGGESTIONS)}
 const params = new URLSearchParams(location.search)
 const prefillRole = params.get('role')
 if (prefillRole) {
-  document.querySelectorAll('#role').forEach(el => { el.value = prefillRole })
+  document.querySelectorAll('#role, [data-field="role"]').forEach(el => { el.value = prefillRole })
 }
 const prefillEmphasize = (params.get('emphasize') || '').split(',').filter(Boolean)
 
-function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) }
 
+const orgCounts = {}
+profile.identity.experienceIds.forEach(id => {
+  const e = profile.experiences.find(x => x.id === id)
+  if (e) orgCounts[e.organization] = (orgCounts[e.organization] || 0) + 1
+})
 const expHtml = profile.identity.experienceIds.map(id => {
   const e = profile.experiences.find(x => x.id === id)
   if (!e) return ''
-  return '<label><input type="checkbox" data-exp="' + id + '" checked> ' + e.organization + '</label>'
+  const label = orgCounts[e.organization] > 1 && e.title
+    ? e.organization + ' (' + e.title.split(' ').slice(0, 2).join(' ') + ')'
+    : e.organization
+  return '<label><input type="checkbox" data-exp="' + esc(id) + '" checked> ' + esc(label) + '</label>'
 }).join('')
 document.querySelectorAll('#experiences, #experiences-bs').forEach(el => { el.innerHTML = expHtml })
 
@@ -988,8 +1022,9 @@ document.querySelectorAll('[data-cap]').forEach(el => {
 
 function syncElements(source) {
   if (!source) return
-  if (source.id) {
-    document.querySelectorAll('#' + source.id).forEach(el => {
+  const field = (source.dataset && source.dataset.field) || source.id
+  if (field === 'role' || field === 'audience' || field === 'autoSummary') {
+    document.querySelectorAll('#' + field + ', [data-field="' + field + '"]').forEach(el => {
       if (el !== source) {
         if (el.type === 'checkbox') el.checked = source.checked
         else el.value = source.value
@@ -1009,17 +1044,15 @@ function syncElements(source) {
 }
 
 function buildContext() {
-  const roleEl = [...document.querySelectorAll('#role')].find(el => el.value.trim()) || document.querySelector('#role')
+  const roleEl = document.getElementById('role')
   const role = roleEl ? roleEl.value.trim() : ''
-  const audienceEl = document.querySelector('#audience')
+  const audienceEl = document.getElementById('audience')
   const audience = audienceEl ? audienceEl.value : 'hiring-manager'
-  const excludeExperienceIds = [...document.querySelectorAll('[data-exp]')]
+  const excludeExperienceIds = [...document.querySelectorAll('#experiences [data-exp]')]
     .filter(el => !el.checked).map(el => el.dataset.exp)
-    .filter((v, i, a) => a.indexOf(v) === i)
-  const emphasize = [...document.querySelectorAll('[data-cap]')]
+  const emphasize = [...document.querySelectorAll('#caps [data-cap]')]
     .filter(el => el.checked).map(el => el.dataset.cap)
-    .filter((v, i, a) => a.indexOf(v) === i)
-  const autoSummaryEl = document.querySelector('#autoSummary')
+  const autoSummaryEl = document.getElementById('autoSummary')
   const generateSummary = autoSummaryEl && autoSummaryEl.checked ? true : undefined
   return {
     targetRole: role || undefined,
@@ -1031,8 +1064,14 @@ function buildContext() {
 }
 
 let lastResult = null
+let previewTimer = null
 
-async function preview() {
+function preview() {
+  clearTimeout(previewTimer)
+  previewTimer = setTimeout(runPreview, 120)
+}
+
+async function runPreview() {
   const res = await fetch('/api/cv/preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1042,13 +1081,12 @@ async function preview() {
   lastResult = await res.json()
   document.getElementById('sheet').innerHTML = lastResult.docHtml
   const cv = lastResult.cv
-  const parts = []
-  parts.push('Included ' + cv.experiences.length + ' of ' + profile.identity.experienceIds.length + ' experiences.')
-  document.querySelectorAll('#meta').forEach(meta => {
-    meta.textContent = parts.join(' ')
-    meta.style.display = parts.length ? 'block' : 'none'
+  const summaryText = 'Included ' + cv.experiences.length + ' of ' + profile.identity.experienceIds.length + ' experiences.'
+  document.querySelectorAll('[data-meta="count"]').forEach(meta => {
+    meta.textContent = summaryText
+    meta.style.display = 'block'
   })
-  document.querySelectorAll('#readiness').forEach(readiness => {
+  document.querySelectorAll('[data-meta="readiness"]').forEach(readiness => {
     readiness.textContent = lastResult.readiness ? 'Notice: ' + lastResult.readiness : ''
     readiness.style.display = lastResult.readiness ? 'block' : 'none'
   })
@@ -1078,12 +1116,14 @@ function exportJsonResume() {
 }
 
 function openCustomize() {
-  document.querySelector('.bottom-sheet')?.classList.add('open')
+  const sheet = document.querySelector('.bottom-sheet')
+  if (sheet) { sheet.removeAttribute('inert'); sheet.classList.add('open') }
   document.querySelector('.bottom-sheet-overlay')?.classList.add('open')
 }
 
 function closeCustomize() {
-  document.querySelector('.bottom-sheet')?.classList.remove('open')
+  const sheet = document.querySelector('.bottom-sheet')
+  if (sheet) { sheet.classList.remove('open'); sheet.setAttribute('inert', '') }
   document.querySelector('.bottom-sheet-overlay')?.classList.remove('open')
 }
 
@@ -1094,22 +1134,21 @@ document.addEventListener('keydown', (e) => {
 })
 
 document.addEventListener('input', (e) => {
-  if (e.target && (e.target.id === 'role' || e.target.dataset.exp || e.target.dataset.cap)) {
+  if (e.target && (e.target.id === 'role' || (e.target.dataset && (e.target.dataset.field === 'role' || e.target.dataset.exp || e.target.dataset.cap)))) {
     syncElements(e.target)
-    preview()
   }
 })
+document.getElementById('role')?.addEventListener('input', preview)
+document.getElementById('role-bs')?.addEventListener('input', preview)
 
 document.addEventListener('change', (e) => {
-  if (e.target && (e.target.id === 'audience' || e.target.id === 'autoSummary' || e.target.dataset.exp || e.target.dataset.cap)) {
+  if (e.target && (e.target.id === 'audience' || e.target.id === 'autoSummary' || (e.target.dataset && (e.target.dataset.field || e.target.dataset.exp || e.target.dataset.cap)))) {
     syncElements(e.target)
     preview()
   }
 })
 
-document.querySelectorAll('#role').forEach(el => el.addEventListener('input', preview))
-
-preview()
+runPreview()
 </script>
 </body>
 </html>
@@ -1242,7 +1281,7 @@ button:hover { background: var(--c-accent-bg-hover); }
 }
 .badge {
   display: inline-block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.125rem 0.5rem;
   border-radius: var(--radius-pill);
@@ -1250,46 +1289,63 @@ button:hover { background: var(--c-accent-bg-hover); }
 .badge.direct { background: var(--c-apply-bg); color: var(--c-apply); }
 .badge.adjacent { background: var(--c-surface-hover); color: var(--c-text); }
 .badge.uncertain { background: var(--c-consider-bg); color: var(--c-consider); }
+.eval-back {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--c-text-muted);
+  text-decoration: none;
+  margin-bottom: 0.5rem;
+}
+.eval-back:hover { color: var(--c-text); text-decoration: underline; }
 </style>
 </head>
 <body>
 ${renderAppShell(
-  'evaluate',
+  'opportunities',
   '<div class="page-header">' +
+  '<a class="eval-back" href="/opportunities">← Attention Inbox</a>' +
   '<h1>Evaluate an opportunity</h1>' +
-  '<p class="subtitle">O1.1 Opportunity Ingestion: Paste a job description or enter a job posting URL</p>' +
+  '<p class="subtitle">Enter a job posting URL or paste a description to see the full deterministic evidence trace against your canonical identity.</p>' +
   '</div>',
   '<div class="split-view" style="--split-threshold: 54rem;">' +
   '<div class="eval-panel">' +
-  '<label for="jobUrl">Job Posting URL (O1.1 Ingestion)</label>' +
+  '<form onsubmit="event.preventDefault(); evaluateUrl();">' +
+  '<label for="jobUrl">Job Posting URL</label>' +
   '<div class="url-row">' +
   '<input id="jobUrl" type="url" placeholder="https://boards.greenhouse.io/...">' +
-  '<button style="width:auto;margin-top:0;padding:0.625rem 1rem;" onclick="evaluateUrl()">Fetch & Evaluate</button>' +
+  '<button type="submit" style="width:auto;margin-top:0;padding:0.625rem 1rem;">Fetch &amp; Evaluate</button>' +
   '</div>' +
+  '</form>' +
   '<label for="jd">Or Paste Job Description</label>' +
   '<textarea id="jd" placeholder="Paste job description text here..."></textarea>' +
   '<div class="action-bar">' +
-  '<button onclick="evaluateJD()">Evaluate Manual Text</button>' +
+  '<button type="button" onclick="evaluateJD()">Evaluate Text</button>' +
   '</div>' +
   '</div>' +
   '<div>' +
-  '<div id="result"><div class="card"><p class="meta" style="margin-top:0;">Enter a URL or paste a job description to run the deterministic evaluation protocol.</p></div></div>' +
+  '<div id="result" aria-live="polite"><div class="card"><p class="meta" style="margin-top:0;">Enter a URL or paste a job description to run the deterministic assessment.</p></div></div>' +
   '</div>' +
   '</div>'
 )}
 <script>
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  })
+}
 const result = document.getElementById('result')
 let lastEv = null
 async function evaluateUrl() {
   const url = document.getElementById('jobUrl').value.trim()
   if (!url) return
-  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Fetching and extracting URL via OpportunitySource...</p></div>'
+  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Fetching job description...</p></div>'
   const res = await fetch('/api/evaluate-url', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
   })
-  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + await res.text() + '</p></div>'; return }
+  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + esc(await res.text()) + '</p></div>'; return }
   const ev = await res.json()
   lastEv = ev
   if (ev.rawOpportunity && ev.rawOpportunity.description) {
@@ -1300,13 +1356,13 @@ async function evaluateUrl() {
 async function evaluateJD() {
   const jd = document.getElementById('jd').value.trim()
   if (!jd) return
-  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Running Universal Decision Protocol...</p></div>'
+  result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Evaluating fit against your canonical identity...</p></div>'
   const res = await fetch('/api/evaluate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jd }),
   })
-  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + await res.text() + '</p></div>'; return }
+  if (!res.ok) { result.innerHTML = '<div class="card"><p class="meta" style="margin-top:0;">Error: ' + esc(await res.text()) + '</p></div>'; return }
   const ev = await res.json()
   lastEv = ev
   result.innerHTML = renderResult(ev)
@@ -1317,50 +1373,50 @@ function renderResult(ev) {
   const recUpper = rec.toUpperCase().replace('-', ' ')
 
   parts.push('<div class="card">')
-  parts.push('<div class="verdict ' + rec.toLowerCase() + '">' + recUpper + '</div>')
-  parts.push('<p class="meta">' + (ev.assessment ? ev.assessment.rationale : '') + '</p>')
+  parts.push('<div class="verdict ' + esc(rec.toLowerCase()) + '">' + esc(recUpper) + '</div>')
+  parts.push('<p class="meta">' + esc(ev.assessment ? ev.assessment.rationale : '') + '</p>')
 
-  parts.push('<h3>Decision System Projections</h3>')
+  parts.push('<h3>Assessment Summary</h3>')
   parts.push('<ul style="list-style:none;margin-left:0;">')
   if (ev.professionalFit) {
-    parts.push('<li><strong>Professional Fit:</strong> <span class="gb-mono">' + ev.professionalFit.score.toFixed(1) + ' / 10</span> <span class="meta">(' + Math.round(ev.professionalFit.assessmentCoverage * 100) + '% coverage)</span></li>')
+    parts.push('<li><strong>Professional Fit:</strong> <span class="mono-num">' + ev.professionalFit.score.toFixed(1) + ' / 10</span> <span class="meta">(' + Math.round(ev.professionalFit.assessmentCoverage * 100) + '% coverage)</span></li>')
   }
   if (ev.personalFit) {
-    parts.push('<li><strong>Personal Fit:</strong> <span class="gb-mono">' + (ev.personalFit.assessedCount > 0 ? ev.personalFit.score.toFixed(1) + ' / 10' : '—') + '</span> <span class="meta">(eligible: ' + (ev.personalFit.eligible ? 'Yes' : 'Violates constraint') + ')</span></li>')
+    parts.push('<li><strong>Personal Fit:</strong> <span class="mono-num">' + (ev.personalFit.assessedCount > 0 ? ev.personalFit.score.toFixed(1) + ' / 10' : '—') + '</span> <span class="meta">(eligible: ' + (ev.personalFit.eligible ? 'Yes' : 'Violates constraint') + ')</span></li>')
   }
-  parts.push('<li><strong>Recognition Coverage:</strong> <span class="gb-mono">' + Math.round((ev.recognitionCoverage || 0) * 100) + '%</span></li>')
-  parts.push('<li><strong>Confidence:</strong> <span class="gb-mono">' + Math.round((ev.assessment ? ev.assessment.confidence : ev.confidence) * 100) + '%</span></li>')
+  parts.push('<li><strong>Recognition Coverage:</strong> <span class="mono-num">' + Math.round((ev.recognitionCoverage || 0) * 100) + '%</span></li>')
+  parts.push('<li><strong>Confidence:</strong> <span class="mono-num">' + Math.round((ev.assessment ? ev.assessment.confidence : ev.confidence) * 100) + '%</span></li>')
   parts.push('</ul>')
 
-  parts.push('<h3>Market Understanding (' + ev.knowledgeName + ')</h3>')
+  parts.push('<h3>Recognized Requirements (' + esc(ev.knowledgeName) + ')</h3>')
   if (ev.marketModel && ev.marketModel.requirements.length) {
     parts.push('<div class="pill-grid">')
-    parts.push(ev.marketModel.requirements.map(r => '<span class="pill">' + r.concept + '</span>').join(''))
+    parts.push(ev.marketModel.requirements.map(r => '<span class="pill">' + esc(r.concept) + '</span>').join(''))
     parts.push('</div>')
   } else {
-    parts.push('<p class="meta">0 requirements recognized under active MarketKnowledge. (Confidence suppressed → ABSTAIN)</p>')
+    parts.push('<p class="meta">No requirements recognized from this description (abstained for safety).</p>')
   }
 
   if (ev.demonstrated && ev.demonstrated.length) {
     parts.push('<h3>Causal Evidence Chain</h3><ul>')
     parts.push(ev.demonstrated.map(m =>
-      '<li><strong>' + m.capabilityName + '</strong>' +
-      '<div class="trace">JD Raw: "' + m.matchedPhrases.join('", "') + '"<br>Evidence: ' + (m.evidence.join('; ') || 'Direct capability evidence') + '</div></li>'
+      '<li><strong>' + esc(m.capabilityName) + '</strong>' +
+      '<div class="trace">JD Raw: "' + esc(m.matchedPhrases.join('", "')) + '"<br>Evidence: ' + esc(m.evidence.join('; ') || 'Direct capability evidence') + '</div></li>'
     ).join(''))
     parts.push('</ul>')
   }
 
   if (ev.gaps && ev.gaps.length) {
     parts.push('<h3>Gaps</h3><ul>')
-    parts.push(ev.gaps.map(m => '<li><strong>' + m.capabilityName + '</strong> — recognized requirement without evidence</li>').join(''))
+    parts.push(ev.gaps.map(m => '<li><strong>' + esc(m.capabilityName) + '</strong> — recognized requirement without recorded evidence</li>').join(''))
     parts.push('</ul>')
   }
 
-  parts.push('<h3>Market Recognition Diagnostics</h3>')
-  parts.push('<p class="meta">' + ev.notEvaluated + ' chunk(s) uninterpreted by current knowledge dictionary (' + ev.knowledgePatternsCount + ' active patterns).</p>')
+  parts.push('<h3>Recognition Diagnostics</h3>')
+  parts.push('<p class="meta">' + esc(ev.notEvaluated) + ' section(s) outside current recognition dictionary (' + esc(ev.knowledgePatternsCount) + ' active patterns).</p>')
 
   if (ev.verdict === 'apply' || rec === 'strong-candidate') {
-    parts.push('<button onclick="prepare()">Prepare application</button>')
+    parts.push('<button type="button" onclick="prepare()">Prepare application</button>')
   }
   parts.push('</div>')
   return parts.join('')
@@ -1651,7 +1707,7 @@ async function registerObservedSource(env: Env, token: string, count: number): P
     token: tokenClean,
     url,
     status: 'Watching',
-    jobsObserved: count > 0 ? `${count} postings` : 'Watching',
+    jobsObserved: count > 0 ? count.toLocaleString() : '0',
   }
 
   const idx = memoryCustomSources.findIndex(s => s.token === tokenClean)
@@ -1750,7 +1806,10 @@ ${APP_SHELL_CSS}
   margin-top: 0.2rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  word-break: break-all;
+  max-width: 24rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .source-url a { color: var(--c-text-faint); text-decoration: none; }
 .source-url a:hover { color: var(--c-accent-text); text-decoration: underline; }
@@ -1798,7 +1857,7 @@ ${APP_SHELL_CSS}
   font-size: 0.8125rem;
   font-weight: 500;
   padding: 0.375rem 0.75rem;
-  min-height: 32px;
+  min-height: 36px;
   background: var(--c-surface);
   color: var(--c-text);
   border: 1px solid var(--c-border-strong);
@@ -1807,6 +1866,16 @@ ${APP_SHELL_CSS}
   transition: background 140ms ease, border-color 140ms ease;
 }
 .btn-sync:hover { background: var(--c-surface-hover); border-color: var(--c-text-faint); }
+.btn-sync:disabled { opacity: 0.55; cursor: default; }
+@media (max-width: 640px) {
+  .sources-table thead { display: none; }
+  .sources-table, .sources-table tbody, .sources-table tr, .sources-table td { display: block; width: 100%; }
+  .sources-table tr { padding: 0.875rem 1rem; border-bottom: 1px solid var(--c-border); }
+  .sources-table tr:last-child { border-bottom: none; }
+  .sources-table td { padding: 0.25rem 0; border-bottom: none; text-align: left !important; }
+  .source-url { max-width: 100%; }
+  .btn-sync { min-height: 44px; margin-top: 0.375rem; width: 100%; }
+}
 </style>
 </head>
 <body>
@@ -1821,76 +1890,98 @@ ${renderAppShell(
   '<div class="pass-seg"><div class="pass-label">Connected Feeds</div><div class="pass-val" id="src-count">–</div><div class="pass-sub">Monitored boards</div></div>' +
   '<div class="pass-seg"><div class="pass-label">Observation State</div><div class="pass-val accent-apply">Watching</div><div class="pass-sub">Deduplicated catalog</div></div>' +
   '<div class="pass-seg"><div class="pass-label">Observed Roles</div><div class="pass-val" id="src-total-jobs">–</div><div class="pass-sub">Across all sources</div></div>' +
-  '<div class="pass-seg pass-dark"><div class="pass-label">Downstream</div><div class="pass-val">Attention Inbox</div><a class="pass-link" href="/opportunities">Open Inbox →</a></div>' +
   '</div>' +
-  '<div class="sync-bar">' +
-  '<input id="newBoardToken" type="text" aria-label="Career page URL or company board token" placeholder="Career page URL (e.g. https://boards.greenhouse.io/openai or company name)" value="https://boards.greenhouse.io/stripe">' +
-  '<button class="btn-primary" style="width:auto;margin:0;" onclick="addAndSyncSource()">+ Connect Source</button>' +
-  '</div>' +
-  '<div id="sources-status" class="sources-status"></div>' +
+  '<form class="sync-bar" onsubmit="event.preventDefault(); addAndSyncSource();">' +
+  '<input id="newBoardToken" type="text" aria-label="Greenhouse career page URL or board token" placeholder="Greenhouse URL or token (e.g. https://boards.greenhouse.io/openai)">' +
+  '<button id="connect-source-btn" type="submit" class="btn-primary" style="width:auto;margin:0;">+ Connect Source</button>' +
+  '</form>' +
+  '<div id="sources-status" class="sources-status" role="status" aria-live="polite"></div>' +
   '<div class="sources-ledger" id="sources-list">' +
   '<p style="padding:1.5rem;color:var(--c-text-muted);font-size:0.875rem;">Loading observed market sources...</p>' +
   '</div>' +
   '</div>'
 )}
 <script>
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  })
+}
+function parseJobCount(raw) {
+  return parseInt(String(raw == null ? '0' : raw).replace(/,/g, ''), 10) || 0
+}
 async function loadSources() {
   const container = document.getElementById('sources-list')
   try {
     const res = await fetch('/api/sources')
+    if (!res.ok) throw new Error('HTTP ' + res.status)
     const data = await res.json()
     const countEl = document.getElementById('src-count')
-    if (countEl) countEl.textContent = data.sources.length
+    if (countEl) countEl.textContent = String(data.sources.length)
     const totalEl = document.getElementById('src-total-jobs')
     if (totalEl) {
-      const total = data.sources.reduce((acc, s) => acc + (Number(String(s.jobsObserved).replace(/,/g, '')) || 0), 0)
+      const total = data.sources.reduce((acc, s) => acc + parseJobCount(s.jobsObserved), 0)
       totalEl.textContent = total.toLocaleString()
     }
     container.innerHTML =
       '<table class="sources-table"><thead><tr>' +
       '<th>Source</th><th>Provider</th><th>Status</th><th>Observed</th><th style="text-align:right;">Action</th>' +
       '</tr></thead><tbody>' +
-      data.sources.map(s =>
-        '<tr>' +
-        '<td><span class="source-name">' + s.name + '</span><div class="source-url"><a href="' + (s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + (s.url || s.token) + '</a></div></td>' +
-        '<td><span class="source-provider">' + s.provider + '</span></td>' +
-        '<td><span class="status-pill"><span class="status-dot"></span>' + (s.status || 'Watching') + '</span></td>' +
-        '<td class="source-num">' + s.jobsObserved + '</td>' +
-        '<td style="text-align:right;"><button class="btn-sync" onclick="syncSource(\\'' + s.token + '\\')">Sync</button></td>' +
-        '</tr>'
-      ).join('') +
+      data.sources.map(s => {
+        const isGreenhouse = String(s.provider || '').toLowerCase() === 'greenhouse'
+        const num = parseJobCount(s.jobsObserved)
+        return '<tr>' +
+          '<td><span class="source-name">' + esc(s.name) + '</span><div class="source-url"><a href="' + esc(s.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(s.url || s.token) + '</a></div></td>' +
+          '<td><span class="source-provider">' + esc(s.provider) + '</span></td>' +
+          '<td><span class="status-pill"><span class="status-dot"></span>' + esc(s.status || 'Watching') + '</span></td>' +
+          '<td class="source-num">' + num.toLocaleString() + '</td>' +
+          '<td style="text-align:right;">' +
+          (isGreenhouse
+            ? '<button type="button" class="btn-sync" onclick="syncSource(\\'' + esc(s.token) + '\\', this)">Sync</button>'
+            : '<button type="button" class="btn-sync" disabled title="Synced automatically via scheduled market-sync workflow">Scheduled</button>') +
+          '</td>' +
+          '</tr>'
+      }).join('') +
       '</tbody></table>'
   } catch (e) {
     container.innerHTML = '<p style="padding:1.5rem;color:var(--c-text-muted);">Failed to load sources.</p>'
   }
 }
 
-async function syncSource(token) {
+async function syncSource(token, btn) {
   const statusEl = document.getElementById('sources-status')
+  if (btn) btn.disabled = true
   statusEl.textContent = 'Syncing board "' + token + '"...'
-  const res = await fetch('/api/opportunities/ingest', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ boardToken: token }),
-  })
-  if (res.ok) {
-    const data = await res.json()
-    statusEl.textContent = 'Sync complete for ' + token + ': ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
-    loadSources()
-  } else {
-    statusEl.textContent = 'Sync failed: ' + (await res.text())
+  try {
+    const res = await fetch('/api/opportunities/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ boardToken: token }),
+    })
+    if (res.ok) {
+      const data = await res.json()
+      statusEl.textContent = 'Sync complete for ' + token + ': ' + data.fetchedCount + ' fetched, ' + data.newlyAddedCount + ' new.'
+      loadSources()
+    } else {
+      statusEl.textContent = 'Sync failed: ' + (await res.text())
+    }
+  } finally {
+    if (btn) btn.disabled = false
   }
 }
 
 async function addAndSyncSource() {
-  const rawInput = document.getElementById('newBoardToken').value.trim()
+  const input = document.getElementById('newBoardToken')
+  const btn = document.getElementById('connect-source-btn')
+  const rawInput = input.value.trim()
   if (!rawInput) return
   let token = rawInput
   if (rawInput.includes('/')) {
     const parts = rawInput.split('/').filter(Boolean)
     token = parts[parts.length - 1] || rawInput
   }
-  await syncSource(token)
+  await syncSource(token, btn)
+  input.value = ''
 }
 
 loadSources()
@@ -2054,7 +2145,7 @@ ${APP_SHELL_CSS}
 .opp-link:hover { text-decoration: underline; }
 .new-tag {
   display: inline-block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   background: var(--c-accent-soft);
   color: var(--c-accent-text);
@@ -2102,6 +2193,68 @@ ${APP_SHELL_CSS}
   color: var(--c-white);
   border-color: var(--c-accent-bg);
 }
+.opp-table.is-empty thead { display: none; }
+.opp-table tbody tr.opp-row-selected td { background: var(--c-accent-soft); }
+.evidence-row td {
+  background: var(--c-surface-subtle);
+  padding: 0.875rem 1.125rem 1rem;
+  border-bottom: 1px solid var(--c-border);
+}
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
+}
+.evidence-cell-lbl { font-size: 0.75rem; font-weight: 500; color: var(--c-text-faint); }
+.evidence-cell-val { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; color: var(--c-text); margin-top: 0.125rem; }
+.evidence-foot { font-size: 0.8125rem; color: var(--c-text-muted); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.evidence-foot a { color: var(--c-accent-text); font-weight: 600; text-decoration: none; }
+.evidence-foot a:hover { text-decoration: underline; }
+.quiet-receipt {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: var(--c-text-muted);
+  line-height: 1.6;
+}
+.quiet-receipt strong {
+  display: block;
+  color: var(--c-text);
+  font-size: 0.9375rem;
+  margin-bottom: 0.375rem;
+}
+.quiet-receipt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.875rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--c-apply-bg);
+  color: var(--c-apply);
+  border: 1px solid var(--c-apply-border);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.kbd-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 0.625rem;
+  font-size: 0.75rem;
+  color: var(--c-text-faint);
+}
+.kbd-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.0625rem 0.35rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
 .sentinel {
   text-align: center;
   padding: 1.5rem;
@@ -2109,6 +2262,10 @@ ${APP_SHELL_CSS}
   font-size: 0.8125rem;
 }
 @media (max-width: 640px) {
+  .tabs { display: grid; grid-template-columns: repeat(2, 1fr); overflow: visible; gap: 0.375rem; }
+  .tab-btn { justify-content: space-between; min-height: 44px; padding: 0.5rem 0.75rem; }
+  .btn-group button { min-height: 44px; padding: 0.5rem 0.75rem; }
+  .kbd-hint { display: none; }
   .opp-table th:nth-child(3), .opp-table td:nth-child(3),
   .opp-table th:nth-child(4), .opp-table td:nth-child(4),
   .opp-table th:nth-child(5), .opp-table td:nth-child(5) {
@@ -2133,48 +2290,143 @@ ${renderAppShell(
   '<p class="subtitle">Provena continuously evaluates observed opportunities and surfaces only what deserves your attention.</p></div>' +
   '<div class="inbox-header-actions">' +
   '<a class="header-btn" href="/evaluate">Evaluate URL</a>' +
-  '<a class="header-btn primary" href="/sources">Manage Sources</a>' +
   '</div>' +
   '</div>' +
   '</div>',
   '<div class="readable">' +
+  '<div id="inbox-error" class="inline-alert" role="alert" style="display:none;"></div>' +
   '<div class="pass-strip">' +
-  '<div class="pass-seg"><div class="pass-label">Observation Sources</div><div class="pass-val" id="inbox-sources-count">4 Active</div><div class="pass-sub">Continuous background sync</div></div>' +
+  '<div class="pass-seg"><div class="pass-label">Observation Sources</div><div class="pass-val" id="inbox-sources-count">–</div><div class="pass-sub">Active monitored boards</div></div>' +
   '<div class="pass-seg"><div class="pass-label">Opportunities Evaluated</div><div class="pass-val" id="inbox-total-eval">0</div><div class="pass-sub">Deterministic Protocol v1</div></div>' +
   '<div class="pass-seg"><div class="pass-label">Require Attention</div><div class="pass-val" id="inbox-attention-count">0</div><div class="pass-sub">New items stay lit until decided</div></div>' +
-  '<div class="pass-seg pass-dark"><div class="pass-label">Feeds &amp; Adapters</div><div class="pass-val">Source Catalog</div><a class="pass-link" href="/sources">Manage Observation Sources →</a></div>' +
+  '<div class="pass-seg pass-dark"><div class="pass-label">Attention Preserved</div><div class="pass-val accent-apply" id="inbox-preserved-pct">100%</div><div class="pass-sub" id="inbox-preserved-sub">Filtered quietly in background</div></div>' +
   '</div>' +
   '<div class="inbox-card">' +
   '<div class="inbox-card-header">' +
-  '<div class="tabs">' +
-  '<button class="tab-btn active" id="tab-needs-attention" onclick="switchTab(\'needs-attention\')">Needs Attention <span class="count-pill" id="cnt-needs-attention">0</span></button>' +
-  '<button class="tab-btn" id="tab-worth-considering" onclick="switchTab(\'worth-considering\')">Worth Considering <span class="count-pill" id="cnt-worth-considering">0</span></button>' +
-  '<button class="tab-btn" id="tab-unresolved" onclick="switchTab(\'unresolved\')">Unresolved <span class="count-pill" id="cnt-unresolved">0</span></button>' +
-  '<button class="tab-btn" id="tab-decided" onclick="switchTab(\'decided\')">Decided <span class="count-pill" id="cnt-decided">0</span></button>' +
+  '<div class="tabs" role="tablist" aria-label="Attention Inbox tabs">' +
+  '<button class="tab-btn active" role="tab" aria-selected="true" id="tab-needs-attention" onclick="switchTab(\'needs-attention\')">Needs Attention <span class="count-pill" id="cnt-needs-attention">0</span></button>' +
+  '<button class="tab-btn" role="tab" aria-selected="false" id="tab-worth-considering" onclick="switchTab(\'worth-considering\')">Worth Considering <span class="count-pill" id="cnt-worth-considering">0</span></button>' +
+  '<button class="tab-btn" role="tab" aria-selected="false" id="tab-unresolved" onclick="switchTab(\'unresolved\')">Unresolved <span class="count-pill" id="cnt-unresolved">0</span></button>' +
+  '<button class="tab-btn" role="tab" aria-selected="false" id="tab-decided" onclick="switchTab(\'decided\')">Decided <span class="count-pill" id="cnt-decided">0</span></button>' +
   '</div>' +
   '</div>' +
   '<div id="inbox">Loading opportunities...</div>' +
   '</div>' +
+  '<div class="kbd-hint" aria-hidden="true"><span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>e</kbd> evidence</span><span><kbd>s</kbd> save</span><span><kbd>d</kbd> dismiss</span></div>' +
   '<div id="sentinel" class="sentinel"></div>' +
+  '<div id="inbox-toast" class="toast-bar" role="status" aria-live="polite" style="display:none;"></div>' +
   '</div>'
 )}
 <script>
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  })
+}
 let currentTab = 'needs-attention'
 let currentBookmark = null
 let isLoading = false
 let hasMore = false
 let observer = null
+let totalEvaluated = 0
+let selectedIdx = -1
+let toastTimer = null
+const itemMap = new Map()
+
+function showError(msg) {
+  const el = document.getElementById('inbox-error')
+  if (!el) return
+  if (!msg) { el.style.display = 'none'; el.textContent = ''; return }
+  el.textContent = msg
+  el.style.display = 'block'
+}
+
+function showToast(msg, undoFn) {
+  const el = document.getElementById('inbox-toast')
+  if (!el) return
+  clearTimeout(toastTimer)
+  el.innerHTML = '<span>' + esc(msg) + '</span>' + (undoFn ? '<button type="button" id="toast-undo-btn">Undo</button>' : '')
+  el.style.display = 'flex'
+  if (undoFn) {
+    const btn = document.getElementById('toast-undo-btn')
+    if (btn) btn.onclick = function() { el.style.display = 'none'; clearTimeout(toastTimer); undoFn() }
+  }
+  toastTimer = setTimeout(function() { el.style.display = 'none' }, 5000)
+}
+
+async function loadSourcesSummary() {
+  try {
+    const res = await fetch('/api/sources')
+    if (!res.ok) return
+    const data = await res.json()
+    const el = document.getElementById('inbox-sources-count')
+    if (el && Array.isArray(data.sources)) el.textContent = String(data.sources.length)
+  } catch {}
+}
 
 function switchTab(tab) {
   currentTab = tab
   currentBookmark = null
   hasMore = false
-  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'))
+  selectedIdx = -1
+  showError('')
+  document.querySelectorAll('.tab-btn').forEach(function(el) {
+    el.classList.remove('active')
+    el.setAttribute('aria-selected', 'false')
+  })
   const activeBtn = document.getElementById('tab-' + tab)
-  if (activeBtn) activeBtn.classList.add('active')
+  if (activeBtn) {
+    activeBtn.classList.add('active')
+    activeBtn.setAttribute('aria-selected', 'true')
+  }
   const container = document.getElementById('inbox')
   container.innerHTML = '<table class="opp-table"><thead><tr><th>Opportunity</th><th>Verdict</th><th>Prof Fit</th><th>Personal Fit</th><th>Evidence</th><th>Action</th></tr></thead><tbody id="opp-rows"></tbody></table>'
   loadTab(true)
+}
+
+function toggleEvidence(id) {
+  const existing = document.getElementById('ev-' + id)
+  if (existing) { existing.remove(); return }
+  const item = itemMap.get(id)
+  const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
+  if (!item || !row) return
+  const evTr = document.createElement('tr')
+  evTr.id = 'ev-' + id
+  evTr.className = 'evidence-row'
+  evTr.innerHTML =
+    '<td colspan="6">' +
+    '<div class="evidence-grid">' +
+    '<div><div class="evidence-cell-lbl">Protocol v1 Verdict</div><div class="evidence-cell-val">' + esc(item.verdict) + '</div></div>' +
+    '<div><div class="evidence-cell-lbl">Professional Fit</div><div class="evidence-cell-val">' + esc(item.profFit) + '</div></div>' +
+    '<div><div class="evidence-cell-lbl">Personal Fit</div><div class="evidence-cell-val">' + esc(item.personalFit) + '</div></div>' +
+    '<div><div class="evidence-cell-lbl">Recognition Coverage</div><div class="evidence-cell-val">' + esc(item.evidenceCoverage) + '</div></div>' +
+    '<div><div class="evidence-cell-lbl">Decision Stage</div><div class="evidence-cell-val">' + esc(item.stage || item.userDecision) + '</div></div>' +
+    '</div>' +
+    '<div class="evidence-foot">' +
+    '<span>Evaluated deterministically against your canonical YAML identity with zero LLM state.</span>' +
+    (item.url ? '<a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Open original posting →</a>' : '') +
+    '<a href="/evaluate">Run full trace in Evaluator →</a>' +
+    '</div></td>'
+  row.insertAdjacentElement('afterend', evTr)
+}
+
+function renderEmptyReceipt(rows) {
+  const table = rows.closest('table')
+  if (table) table.classList.add('is-empty')
+  const msg = currentTab === 'needs-attention'
+    ? 'Nothing requires your attention right now.'
+    : 'No opportunities in this tab.'
+  const sub = totalEvaluated > 0
+    ? totalEvaluated.toLocaleString() + ' postings observed and evaluated deterministically in the background.'
+    : 'Provena is continuously watching your observation sources in the background.'
+  rows.innerHTML =
+    '<tr><td colspan="6"><div class="quiet-receipt">' +
+    '<strong>' + esc(msg) + '</strong>' +
+    '<span>' + esc(sub) + '</span>' +
+    (totalEvaluated > 0 && currentTab === 'needs-attention'
+      ? '<div><span class="quiet-receipt-pill">' + totalEvaluated.toLocaleString() + ' filtered quietly · 0 interruptions</span></div>'
+      : '') +
+    '</div></td></tr>'
 }
 
 async function loadTab(reset = false) {
@@ -2192,10 +2444,9 @@ async function loadTab(reset = false) {
 
   try {
     const res = await fetch(url)
-    if (!res.ok) { sentinel.textContent = 'Error loading tab'; isLoading = false; return }
+    if (!res.ok) { showError('Could not load opportunities (HTTP ' + res.status + ').'); sentinel.textContent = ''; isLoading = false; return }
     const data = await res.json()
 
-    // Update tab counters
     if (data.counts) {
       for (const k of Object.keys(data.counts)) {
         const el = document.getElementById('cnt-' + k)
@@ -2211,47 +2462,61 @@ async function loadTab(reset = false) {
         attEl.textContent = attVal
         attEl.classList.toggle('accent-alert', attVal > 0)
       }
+      totalEvaluated = (data.counts['needs-attention'] || 0) + (data.counts['worth-considering'] || 0) + (data.counts['unresolved'] || 0) + (data.counts['decided'] || 0)
       const totalEl = document.getElementById('inbox-total-eval')
-      if (totalEl) {
-        const total = (data.counts['needs-attention'] || 0) + (data.counts['worth-considering'] || 0) + (data.counts['unresolved'] || 0) + (data.counts['decided'] || 0)
-        totalEl.textContent = total.toLocaleString()
-      }
+      if (totalEl) totalEl.textContent = totalEvaluated.toLocaleString()
+      const filtered = Math.max(0, totalEvaluated - attVal)
+      const pct = totalEvaluated > 0 ? Math.round((filtered / totalEvaluated) * 100) : 100
+      const pctEl = document.getElementById('inbox-preserved-pct')
+      if (pctEl) pctEl.textContent = pct + '%'
+      const subEl = document.getElementById('inbox-preserved-sub')
+      if (subEl) subEl.textContent = totalEvaluated > 0 ? filtered.toLocaleString() + ' filtered quietly' : 'Filtered quietly in background'
     }
 
     const rows = document.getElementById('opp-rows')
     if (!rows) { isLoading = false; return }
 
     if (reset && data.items.length === 0) {
-      rows.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2.75rem 1.25rem;color:var(--c-text-muted);line-height:1.6;"><strong style="display:block;color: var(--c-text);margin-bottom:0.25rem;font-size:0.95rem;">Nothing requires your attention right now.</strong>Provena is continuously watching your observation sources in the background.</td></tr>'
+      renderEmptyReceipt(rows)
       if (sentinel) sentinel.textContent = ''
       isLoading = false
       return
     }
 
+    const table = rows.closest('table')
+    if (table) table.classList.remove('is-empty')
+
     if (reset) {
       rows.innerHTML = ''
+      itemMap.clear()
     }
 
     for (const item of data.items) {
+      itemMap.set(item.id, item)
       const tr = document.createElement('tr')
+      tr.dataset.oppId = item.id
       const isNew = item.userDecision === 'new' && currentTab === 'needs-attention'
       const isReceded = item.userDecision === 'dismissed' || currentTab === 'decided'
       if (isNew) tr.className = 'opp-row-new'
       else if (isReceded) tr.className = 'opp-row-receded'
+      const safeId = esc(item.id)
+      const safeVerdict = esc(item.verdict)
+      const safeStage = esc(item.stage)
       tr.innerHTML =
-        '<td><span class="opp-title">' + item.title + '</span>' + (isNew ? '<span class="new-tag">NEW</span>' : '') + (item.companyName ? ' <span class="opp-meta">at ' + item.companyName + '</span>' : '') + '<br><a class="opp-link" href="' + item.url + '" target="_blank" rel="noopener noreferrer">View Source</a></td>' +
-        '<td><span class="badge ' + item.verdict + '">' + item.verdict + '</span></td>' +
-        '<td>' + item.profFit + '</td>' +
-        '<td>' + item.personalFit + '</td>' +
-        '<td>' + item.evidenceCoverage + '</td>' +
+        '<td><span class="opp-title">' + esc(item.title) + '</span>' + (isNew ? '<span class="new-tag">NEW</span>' : '') + (item.companyName ? ' <span class="opp-meta">at ' + esc(item.companyName) + '</span>' : '') + '<br><a class="opp-link" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">View Source</a></td>' +
+        '<td><span class="badge ' + safeVerdict + '">' + safeVerdict + '</span></td>' +
+        '<td>' + esc(item.profFit) + '</td>' +
+        '<td>' + esc(item.personalFit) + '</td>' +
+        '<td>' + esc(item.evidenceCoverage) + '</td>' +
         '<td><div class="btn-group">' +
-        '<button class="' + (item.userDecision === 'interested' ? 'active' : '') + '" title="Save" onclick="setDecision(\\'' + item.id + '\\', \\'interested\\')">Save</button>' +
+        '<button type="button" title="Inspect deterministic evidence" onclick="toggleEvidence(\\'' + safeId + '\\')">Why</button>' +
+        '<button type="button" class="' + (item.userDecision === 'interested' ? 'active' : '') + '" title="Save" onclick="setDecision(\\'' + safeId + '\\', \\'interested\\')">Save</button>' +
         (item.stage === 'evaluated' || item.stage === 'considered'
-          ? '<button title="Decide to apply" onclick="decideToApply(\\'' + item.id + '\\')">Decide to apply</button>'
+          ? '<button type="button" title="Decide to apply" onclick="decideToApply(\\'' + safeId + '\\')">Decide to apply</button>'
           : item.stage === 'decided'
-            ? '<button class="active" title="Mark applied" onclick="markApplied(\\'' + item.applicationId + '\\')">Mark applied</button>'
-            : '<span class="badge ' + item.stage + '">' + item.stage + '</span>') +
-        '<button class="' + (item.userDecision === 'dismissed' ? 'active' : '') + '" title="Dismiss" onclick="setDecision(\\'' + item.id + '\\', \\'dismissed\\')">Dismiss</button>' +
+            ? '<button type="button" class="active" title="Mark applied" onclick="markApplied(\\'' + esc(item.applicationId) + '\\', \\'' + safeId + '\\')">Mark applied</button>'
+            : '<span class="badge ' + safeStage + '">' + safeStage + '</span>') +
+        '<button type="button" class="' + (item.userDecision === 'dismissed' ? 'active' : '') + '" title="Dismiss" onclick="setDecision(\\'' + safeId + '\\', \\'dismissed\\')">Dismiss</button>' +
         '</div></td>'
       rows.appendChild(tr)
     }
@@ -2260,54 +2525,138 @@ async function loadTab(reset = false) {
     hasMore = !!data.nextBookmark
     sentinel.textContent = hasMore ? 'Scroll for more...' : ''
 
-    // Re-observe the sentinel after each page load so the IntersectionObserver
-    // re-evaluates intersection state. Without this it only fires on *changes*,
-    // meaning it never triggers again if the sentinel stays visible after load.
     if (observer) {
       observer.unobserve(sentinel)
       observer.observe(sentinel)
     }
   } catch (e) {
-    sentinel.textContent = 'Failed to load'
+    showError('Failed to load opportunities. Please retry.')
+    sentinel.textContent = ''
   } finally {
     isLoading = false
   }
 }
 
-async function syncBoard() {
-  const container = document.getElementById('inbox')
-  const boardToken = document.getElementById('boardToken').value.trim() || 'stripe'
-  container.innerHTML = '<p class="opp-meta">Fetching and evaluating ATS board positions for "' + boardToken + '" via K*...</p>'
-  const res = await fetch('/api/opportunities/ingest', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ boardToken }),
-  })
-  if (!res.ok) { container.innerHTML = '<p class="opp-meta">Sync failed: ' + await res.text() + '</p>'; return }
-  switchTab(currentTab)
+function removeRowWithFocus(id) {
+  const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
+  const ev = document.getElementById('ev-' + id)
+  if (ev) ev.remove()
+  if (!row) return
+  const next = row.nextElementSibling || row.previousElementSibling
+  row.remove()
+  const rows = document.getElementById('opp-rows')
+  if (rows && !rows.querySelector('tr[data-opp-id]')) {
+    renderEmptyReceipt(rows)
+  } else if (next) {
+    const btn = next.querySelector('button')
+    if (btn) btn.focus()
+  }
 }
 
 async function decideToApply(id) {
-  await fetch('/api/opportunities/decide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, platform: 'other' }) })
-  switchTab(currentTab)
+  showError('')
+  const item = itemMap.get(id)
+  const payload = { id }
+  if (item && item.url) payload.url = item.url
+  if (item && item.title) payload.notes = item.title + (item.companyName ? ' · ' + item.companyName : '')
+  try {
+    const res = await fetch('/api/opportunities/decide', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) { showError('Could not decide to apply: ' + await res.text()); return }
+    const data = await res.json()
+    showToast('Added to Applications' + (item ? ': ' + item.title : ''))
+    if (item && data.application) {
+      item.stage = 'decided'
+      item.applicationId = data.application.id
+    }
+    const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
+    if (row && data.application) {
+      const btn = row.querySelector('button[title="Decide to apply"]')
+      if (btn) {
+        btn.className = 'active'
+        btn.title = 'Mark applied'
+        btn.textContent = 'Mark applied'
+        btn.setAttribute('onclick', "markApplied('" + esc(data.application.id) + "', '" + esc(id) + "')")
+      }
+    }
+  } catch {
+    showError('Network error while recording decision.')
+  }
 }
 
-async function markApplied(applicationId) {
-  await fetch('/api/applications/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: applicationId, status: 'applied' }) })
-  switchTab(currentTab)
+async function markApplied(applicationId, oppId) {
+  showError('')
+  try {
+    const res = await fetch('/api/applications/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: applicationId, status: 'applied' }),
+    })
+    if (!res.ok) { showError('Could not mark applied: ' + await res.text()); return }
+    showToast('Marked as applied')
+    if (oppId) removeRowWithFocus(oppId)
+  } catch {
+    showError('Network error while updating application.')
+  }
 }
 
 async function setDecision(id, decision) {
-  await fetch('/api/opportunities/decision', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, decision }),
-  })
-  switchTab(currentTab)
+  showError('')
+  const item = itemMap.get(id)
+  const prev = item ? item.userDecision : 'new'
+  try {
+    const res = await fetch('/api/opportunities/decision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, decision }),
+    })
+    if (!res.ok) { showError('Could not save decision: ' + await res.text()); return }
+    if (decision === 'dismissed' && currentTab !== 'decided') {
+      removeRowWithFocus(id)
+      showToast('Dismissed' + (item ? ' ' + item.title : ''), function() {
+        fetch('/api/opportunities/decision', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, decision: prev || 'new' }),
+        }).then(function() { switchTab(currentTab) })
+      })
+    } else {
+      if (item) item.userDecision = decision
+      const row = document.querySelector('tr[data-opp-id="' + CSS.escape(id) + '"]')
+      if (row) {
+        row.classList.remove('opp-row-new')
+        const saveBtn = row.querySelector('button[title="Save"]')
+        if (saveBtn) saveBtn.classList.toggle('active', decision === 'interested')
+      }
+      showToast(decision === 'interested' ? 'Saved for later' : 'Updated decision')
+    }
+  } catch {
+    showError('Network error while saving decision.')
+  }
 }
 
-// IntersectionObserver for Cursor Infinite Scroll
+document.addEventListener('keydown', function(e) {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return
+  const rows = Array.from(document.querySelectorAll('#opp-rows tr[data-opp-id]'))
+  if (!rows.length) return
+  if (e.key === 'j' || e.key === 'k') {
+    e.preventDefault()
+    selectedIdx = e.key === 'j' ? Math.min(rows.length - 1, selectedIdx + 1) : Math.max(0, selectedIdx - 1)
+    rows.forEach(function(r, i) { r.classList.toggle('opp-row-selected', i === selectedIdx) })
+    rows[selectedIdx].scrollIntoView({ block: 'nearest' })
+  } else if (selectedIdx >= 0 && rows[selectedIdx]) {
+    const id = rows[selectedIdx].dataset.oppId
+    if (e.key === 'e') toggleEvidence(id)
+    else if (e.key === 's') setDecision(id, 'interested')
+    else if (e.key === 'd') setDecision(id, 'dismissed')
+  }
+})
+
 window.addEventListener('DOMContentLoaded', () => {
+  loadSourcesSummary()
   const sentinel = document.getElementById('sentinel')
   observer = new IntersectionObserver((entries) => {
     if (entries[0].isIntersecting && hasMore && !isLoading) {
@@ -2564,15 +2913,30 @@ window.addEventListener('DOMContentLoaded', () => {
     if (request.method === 'POST' && url.pathname === '/api/opportunities/decide') {
       try {
         if (!env.PROVENA_KV) return new Response('PROVENA_KV is not configured', { status: 503 })
-        const body = (await request.json()) as { id?: string; platform?: string; url?: string }
+        const body = (await request.json()) as { id?: string; platform?: string; url?: string; notes?: string }
         if (!body.id) return new Response('Missing id', { status: 400 })
         const base = await resolveOpportunityState(env, body.id)
         if (!base) return new Response('Opportunity not found', { status: 404 })
+        const inferredPlatform = body.platform || (
+          body.url
+            ? (/greenhouse\.io/i.test(body.url) ? 'greenhouse'
+              : /ashbyhq\.com/i.test(body.url) ? 'ashby'
+              : /lever\.co/i.test(body.url) ? 'lever'
+              : /linkedin\.com/i.test(body.url) ? 'linkedin'
+              : /myworkdayjobs\.com/i.test(body.url) ? 'workday'
+              : 'company-site')
+            : 'other'
+        )
         const repository = new KvApplicationRepository(env.PROVENA_KV)
         const existing = await repository.findByOpportunityId(body.id)
         const application = decideToApply(
           { ...base, ...(existing ? { application: existing } : {}) },
-          { opportunityId: body.id, platform: body.platform ?? 'other', ...(body.url ? { url: body.url } : {}) },
+          {
+            opportunityId: body.id,
+            platform: inferredPlatform,
+            ...(body.url ? { url: body.url } : {}),
+            ...(body.notes ? { notes: body.notes } : {}),
+          },
         )
         const created = application !== existing
         if (created) {
@@ -2671,6 +3035,19 @@ window.addEventListener('DOMContentLoaded', () => {
         })
       } catch (e) {
         return new Response(e instanceof Error ? e.message : 'Invalid request', { status: 409 })
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/applications/delete') {
+      try {
+        if (!env.PROVENA_KV) return new Response('PROVENA_KV is not configured', { status: 503 })
+        const body = (await request.json()) as { id?: string }
+        if (!body.id) return new Response('Missing id', { status: 400 })
+        const removed = await new KvApplicationRepository(env.PROVENA_KV).remove(body.id)
+        if (!removed) return new Response('Application not found', { status: 404 })
+        return new Response('ok', { status: 200 })
+      } catch (e) {
+        return new Response(e instanceof Error ? e.message : 'Invalid request', { status: 400 })
       }
     }
 

@@ -153,6 +153,9 @@ export const APP_SHELL_CSS = `
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-sheet: 0 -12px 32px rgba(15, 23, 42, 0.16);
+  --shadow-bar: 0 -2px 10px rgba(15, 23, 42, 0.08);
+  --c-overlay: rgba(15, 23, 42, 0.45);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -199,6 +202,9 @@ export const APP_SHELL_CSS = `
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.55);
+    --shadow-bar: 0 -2px 10px rgba(0, 0, 0, 0.4);
+    --c-overlay: rgba(0, 0, 0, 0.65);
   }
 }
 
@@ -240,6 +246,9 @@ export const APP_SHELL_CSS = `
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-bar: 0 -2px 10px rgba(0, 0, 0, 0.4);
+  --c-overlay: rgba(0, 0, 0, 0.65);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -457,7 +466,7 @@ h1, h2, h3 { text-wrap: balance; }
   max-height: 85vh;
   overflow-y: auto;
   z-index: 100;
-  box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.16);
+  box-shadow: var(--shadow-sheet);
   transform: translateY(100%);
   visibility: hidden;
   pointer-events: none;
@@ -472,7 +481,7 @@ h1, h2, h3 { text-wrap: balance; }
 .bottom-sheet-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--c-overlay);
   backdrop-filter: blur(2px);
   z-index: 99;
   opacity: 0;
@@ -582,7 +591,7 @@ h1, h2, h3 { text-wrap: balance; }
   margin: 0;
   padding: 0.25rem 0.625rem;
   background: var(--c-accent-bg);
-  color: #ffffff;
+  color: var(--c-white);
   border: none;
   border-radius: var(--radius-sm);
   font-size: 0.8125rem;
@@ -619,6 +628,20 @@ h1, h2, h3 { text-wrap: balance; }
   .theme-toggle { width: 44px; height: 44px; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .bottom-sheet {
+    transform: none;
+    opacity: 0;
+    transition: opacity 120ms ease, visibility 0s linear 120ms;
+  }
+  .bottom-sheet.open {
+    opacity: 1;
+    transition: opacity 120ms ease, visibility 0s linear 0s;
+  }
+  .bottom-sheet-overlay {
+    transition: opacity 120ms ease, visibility 0s linear 120ms;
+  }
+  .bottom-sheet-overlay.open {
+    transition: opacity 120ms ease, visibility 0s linear 0s;
+  }
 }
 `

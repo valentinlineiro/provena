@@ -60,11 +60,8 @@ ${APP_SHELL_CSS}
   margin-bottom: 1rem;
 }
 .kit-back {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--c-text-muted);
   text-decoration: none;
 }
@@ -72,7 +69,8 @@ ${APP_SHELL_CSS}
 .kit-panel {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 .kit-field {
@@ -80,20 +78,17 @@ ${APP_SHELL_CSS}
   grid-template-columns: 13.5rem 1fr auto;
   gap: 1rem;
   align-items: start;
-  padding: 0.875rem 1.125rem;
+  padding: 0.9375rem 1.25rem;
   border-bottom: 1px solid var(--c-border);
   transition: background 140ms ease;
 }
 .kit-field:last-child { border-bottom: none; }
-.kit-field:hover { background: var(--c-surface-hover); }
+.kit-field:hover { background: var(--c-surface-subtle); }
 .kit-label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--c-text-faint);
-  padding-top: 0.25rem;
+  padding-top: 0.2rem;
 }
 .kit-value {
   font-size: 0.9rem;
@@ -103,11 +98,9 @@ ${APP_SHELL_CSS}
   word-break: break-word;
 }
 .kit-copy {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
   padding: 0.375rem 0.75rem;
   min-height: 32px;
   border: 1px solid var(--c-border-strong);
@@ -117,11 +110,11 @@ ${APP_SHELL_CSS}
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-.kit-copy:hover { background: var(--c-surface-hover); border-color: var(--c-text); }
+.kit-copy:hover { background: var(--c-surface-hover); border-color: var(--c-text-faint); }
 .kit-copy.copied {
-  background: var(--gb-alert);
-  border-color: var(--gb-alert-border);
-  color: var(--gb-alert-ink);
+  background: var(--c-apply-bg);
+  border-color: var(--c-apply-border);
+  color: var(--c-apply);
 }
 #copy-all {
   background: var(--c-accent-bg);
@@ -129,6 +122,7 @@ ${APP_SHELL_CSS}
   border-color: var(--c-accent-bg);
   padding: 0.5rem 1rem;
   min-height: 38px;
+  font-weight: 600;
 }
 #copy-all:hover { background: var(--c-accent-bg-hover); }
 @media (max-width: 44rem) {
@@ -206,29 +200,28 @@ ${APP_SHELL_CSS}
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  font-weight: 500;
   padding: 0.5rem 0.875rem;
   border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--c-surface-hover);
+  background: var(--c-surface);
   color: var(--c-text);
   text-decoration: none;
+  box-shadow: var(--shadow-xs);
   transition: border-color 140ms ease, background 140ms ease;
 }
-.header-kit-link:hover { border-color: var(--c-text); background: var(--c-surface); }
+.header-kit-link:hover { border-color: var(--c-text-faint); background: var(--c-surface-hover); }
 .add-form {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
-  padding: 0.875rem 1rem;
+  padding: 1rem 1.125rem;
   margin-bottom: 1.25rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 .add-form select, .add-form input {
   font-family: var(--font-sans);
@@ -240,15 +233,13 @@ ${APP_SHELL_CSS}
   background: var(--c-surface);
   color: var(--c-text);
 }
-.add-form select { font-family: var(--font-mono); font-size: 0.8125rem; text-transform: uppercase; min-width: 9rem; }
+.add-form select { min-width: 9rem; font-weight: 500; }
 .add-form input[name="url"] { flex: 1.4; min-width: 15rem; }
 .add-form input[name="notes"] { flex: 1; min-width: 11rem; }
 .add-form button {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
   padding: 0.5625rem 1.125rem;
   min-height: 40px;
   border: 1px solid var(--c-accent-bg);
@@ -262,7 +253,8 @@ ${APP_SHELL_CSS}
 .table-wrap {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
   overflow-x: auto;
 }
 .app-table {
@@ -270,7 +262,7 @@ ${APP_SHELL_CSS}
   border-collapse: collapse;
 }
 .app-table th, .app-table td {
-  padding: 0.75rem 1rem;
+  padding: 0.8125rem 1.125rem;
   text-align: left;
   font-size: 0.875rem;
   border-bottom: 1px solid var(--c-border);
@@ -278,42 +270,37 @@ ${APP_SHELL_CSS}
 }
 .app-table tbody tr:last-child td { border-bottom: none; }
 .app-table th {
-  background: var(--c-surface-hover);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  background: var(--c-surface-subtle);
+  font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--c-text-faint);
 }
-.app-table tbody tr:hover td { background: var(--c-surface-hover); }
-.app-table tr.stale td { background: var(--gb-alert-tint); }
-.app-table tr.stale:hover td { background: var(--gb-alert-tint); }
+.app-table tbody tr:hover td { background: var(--c-surface-subtle); }
+.app-table tr.stale td { background: var(--c-consider-bg); }
+.app-table tr.stale:hover td { background: var(--c-consider-bg); }
 .stale-tag {
   display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: var(--gb-alert);
-  color: var(--gb-alert-ink);
-  padding: 0.125rem 0.375rem;
-  border-radius: 2px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: var(--c-consider-bg);
+  color: var(--c-consider);
+  border: 1px solid var(--c-consider-border);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
   margin-left: 0.5rem;
   vertical-align: middle;
 }
 .platform-cell {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  text-transform: uppercase;
+  text-transform: capitalize;
 }
-.platform-cell a { color: var(--c-text); text-decoration: underline; }
+.platform-cell a { color: var(--c-text); text-decoration: none; }
+.platform-cell a:hover { color: var(--c-accent-text); text-decoration: underline; }
 .app-table select, .app-table input {
   font-family: var(--font-sans);
   font-size: 0.8125rem;
-  padding: 0.375rem 0.5rem;
+  padding: 0.375rem 0.5625rem;
   min-height: 34px;
   border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-sm);
@@ -324,13 +311,14 @@ ${APP_SHELL_CSS}
 .app-table input.action { min-width: 12rem; width: 100%; }
 .date-cell { font-family: var(--font-mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--c-text-muted); }
 .empty {
-  padding: 2.75rem 1.5rem;
+  padding: 3rem 1.5rem;
   text-align: center;
   color: var(--c-text-muted);
   font-size: 0.9rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 </style>
 </head>
@@ -364,12 +352,27 @@ function esc(s) {
 }
 let STATUSES = []
 async function load() {
-  const res = await fetch('/api/applications')
-  const data = await res.json()
-  STATUSES = data.statuses
-  const sel = document.getElementById('platform-select')
-  sel.innerHTML = data.platforms.map((p) => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('')
-  render(data)
+  const list = document.getElementById('app-list')
+  try {
+    const res = await fetch('/api/applications')
+    if (!res.ok) throw new Error('HTTP ' + res.status)
+    const data = await res.json()
+    STATUSES = data.statuses || []
+    const sel = document.getElementById('platform-select')
+    sel.innerHTML = (data.platforms || []).map((p) => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('')
+    render(data)
+  } catch (err) {
+    document.getElementById('sum-active').textContent = '0'
+    document.getElementById('sum-next').textContent = '0'
+    document.getElementById('sum-stale').textContent = '0'
+    document.getElementById('sum-waiting').textContent = '0'
+    const sel = document.getElementById('platform-select')
+    if (!sel.options.length) {
+      sel.innerHTML = ['greenhouse', 'ashby', 'lever', 'linkedin', 'direct', 'other']
+        .map((p) => '<option value="' + p + '">' + p + '</option>').join('')
+    }
+    list.innerHTML = '<div class="empty">Unable to load applications right now. Check your connection or <a href="/applications" style="color:var(--c-accent-text);font-weight:600;">retry</a>.</div>'
+  }
 }
 function render(data) {
   document.getElementById('sum-active').textContent = data.summary.active.length
@@ -390,13 +393,13 @@ function render(data) {
       '<td class="platform-cell">' + (a.url
         ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.platform) + '</a>'
         : esc(a.platform)) + (stale.has(a.id) ? '<span class="stale-tag">STALE</span>' : '') + '</td>' +
-      '<td><select aria-label="Status" onchange="updateApplication(\'' + esc(a.id) + '\', {status: this.value})">' +
+      '<td><select aria-label="Status" onchange="updateApplication(\\'' + esc(a.id) + '\\', {status: this.value})">' +
       STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === a.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') +
       '</select></td>' +
       '<td><input class="action" aria-label="Next action" value="' + esc(a.nextAction) + '" placeholder="none" ' +
-      'onchange="updateApplication(\'' + esc(a.id) + '\', {nextAction: this.value})"></td>' +
+      'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextAction: this.value})"></td>' +
       '<td><input type="date" aria-label="Due date" value="' + esc(a.nextActionDue) + '" ' +
-      'onchange="updateApplication(\'' + esc(a.id) + '\', {nextActionDue: this.value})"></td>' +
+      'onchange="updateApplication(\\'' + esc(a.id) + '\\', {nextActionDue: this.value})"></td>' +
       '<td class="date-cell">' + esc(a.appliedAt ? String(a.appliedAt).slice(0, 10) : '—') + '</td>' +
       '</tr>'
     ).join('') +

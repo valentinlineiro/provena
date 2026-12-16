@@ -1,247 +1,259 @@
 ---
-name: Provena Web — Gate Board
-description: High-contrast live gate board design system for attention-preserving career operations.
+name: Provena Web — Quiet Workspace
+description: Calm, high-clarity personal career workspace design system for attention-preserving market observation and triage.
 colors:
-  gate-ink: "#0b0d10"
-  gate-slate: "#1c2127"
-  steel-muted: "#525860"
-  steel-faint: "#636a73"
-  panel-ground: "#e6e8eb"
-  record-surface: "#ffffff"
-  surface-alt: "#f3f5f8"
-  rule-border: "#cdd2d9"
-  rule-border-strong: "#9fa7b2"
-  signal-yellow: "#ffd400"
-  signal-yellow-hover: "#f0c800"
-  signal-yellow-tint: "#fffbeb"
-  signal-yellow-border: "#e5be00"
-  signal-amber-text: "#855a00"
-  signal-teal: "#0f766e"
-  signal-teal-bg: "#e6f4f1"
-  signal-teal-border: "#99d6cb"
-  verdict-danger: "#b91c1c"
-  verdict-danger-bg: "#fef2f2"
-  verdict-danger-border: "#fecaca"
-  verdict-abstain: "#5b21b6"
-  verdict-abstain-bg: "#f3e8ff"
+  page-bg: "#f8fafc"
+  surface: "#ffffff"
+  surface-hover: "#f1f5f9"
+  surface-subtle: "#f8fafc"
+  ink-primary: "#0f172a"
+  ink-muted: "#475569"
+  ink-faint: "#64748b"
+  border-hairline: "#e2e8f0"
+  border-strong: "#cbd5e1"
+  indigo-brand: "#4f46e5"
+  indigo-hover: "#4338ca"
+  indigo-soft: "#eef2ff"
+  indigo-border: "#c7d2fe"
+  verdict-apply: "#047857"
+  verdict-apply-bg: "#ecfdf5"
+  verdict-apply-border: "#a7f3d0"
+  verdict-consider: "#b45309"
+  verdict-consider-bg: "#fffbeb"
+  verdict-consider-border: "#fde68a"
+  verdict-abstain: "#6d28d9"
+  verdict-abstain-bg: "#f5f3ff"
   verdict-abstain-border: "#ddd6fe"
-  dark-record-surface: "#14181f"
-  dark-border: "#2a303a"
-  dark-border-strong: "#434c59"
-  dark-text: "#f1f4f8"
-  dark-steel-muted: "#a6afb9"
-  dark-steel-faint: "#8a94a0"
-  dark-alert-tint: "#24200e"
-  dark-alert-border: "#6e5c0a"
-  dark-apply: "#5eead4"
-  dark-apply-bg: "#102b28"
-  dark-apply-border: "#1e4d47"
-  dark-danger: "#fca5a5"
-  dark-danger-bg: "#2a1416"
-  dark-danger-border: "#5c2228"
-  dark-abstain: "#d8b4fe"
-  dark-abstain-bg: "#241636"
-  dark-abstain-border: "#4c2d73"
+  verdict-danger: "#be123c"
+  verdict-danger-bg: "#fff1f2"
+  verdict-danger-border: "#fecdd3"
+  dark-page-bg: "#0b0f19"
+  dark-surface: "#111827"
+  dark-surface-hover: "#1a2234"
+  dark-surface-subtle: "#0f1624"
+  dark-ink-primary: "#f8fafc"
+  dark-ink-muted: "#94a3b8"
+  dark-ink-faint: "#64748b"
+  dark-border: "#1e293b"
+  dark-border-strong: "#334155"
+  dark-indigo-brand: "#6366f1"
+  dark-indigo-hover: "#818cf8"
+  dark-indigo-soft: "rgba(99, 102, 241, 0.14)"
+  dark-indigo-border: "rgba(129, 140, 248, 0.32)"
+  dark-indigo-text: "#a5b4fc"
+  dark-verdict-apply: "#34d399"
+  dark-verdict-apply-bg: "rgba(16, 185, 129, 0.14)"
+  dark-verdict-apply-border: "rgba(52, 211, 153, 0.3)"
+  dark-verdict-consider: "#fbbf24"
+  dark-verdict-consider-bg: "rgba(245, 158, 11, 0.14)"
+  dark-verdict-consider-border: "rgba(251, 191, 36, 0.3)"
+  dark-verdict-abstain: "#c4b5fd"
+  dark-verdict-abstain-bg: "rgba(139, 92, 246, 0.14)"
+  dark-verdict-abstain-border: "rgba(196, 181, 253, 0.3)"
+  dark-verdict-danger: "#fb7185"
+  dark-verdict-danger-bg: "rgba(244, 63, 94, 0.14)"
+  dark-verdict-danger-border: "rgba(251, 113, 133, 0.3)"
 typography:
   page-title:
-    fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    fontSize: "1.5rem"
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "1.625rem"
     fontWeight: 700
     lineHeight: 1.2
-    letterSpacing: "-0.02em"
-  chapter-role:
-    fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    letterSpacing: "-0.025em"
+  stat-value:
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.02em"
-  pass-value:
-    fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFeature: "tnum"
+  chapter-role:
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.01em"
-    fontFeature: "tnum"
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
   brand-wordmark:
-    fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.9375rem"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 1
-    letterSpacing: "0.1em"
+    letterSpacing: "-0.015em"
   body:
-    fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0em"
-  table-cell:
-    fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  ui-control:
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.5
     letterSpacing: "0em"
   section-heading:
-    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "-0.01em"
+  label:
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: "0em"
+  table-header:
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: "0.08em"
-  field-label:
-    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    fontSize: "0.6875rem"
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "0.08em"
+    letterSpacing: "0em"
   mono-data:
     fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.8125rem"
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0em"
     fontFeature: "tnum"
   badge-label:
-    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 800
     lineHeight: 1.2
     letterSpacing: "0.04em"
-  micro-tag:
-    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    fontSize: "0.625rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.06em"
 rounded:
-  tag: "2px"
-  sm: "3px"
-  md: "4px"
-  sheet: "6px 6px 0 0"
+  sm: "6px"
+  md: "10px"
+  lg: "12px"
+  sheet: "16px 16px 0 0"
+  pill: "9999px"
 spacing:
   xs: "0.375rem"
   sm: "0.625rem"
-  md: "1rem"
+  md: "0.875rem"
   lg: "1.25rem"
   xl: "1.5rem"
   page-inline: "clamp(1rem, 3vw, 2.25rem)"
-  page-bottom: "3rem"
+  page-bottom: "3.5rem"
 components:
   site-nav:
-    backgroundColor: "{colors.gate-ink}"
-    textColor: "{colors.dark-text}"
-    height: "56px"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-primary}"
+    height: "60px"
     padding: "0 clamp(1rem, 3vw, 2.25rem)"
+  nav-link-active:
+    backgroundColor: "{colors.indigo-soft}"
+    textColor: "{colors.indigo-hover}"
+    typography: "{typography.ui-control}"
+    rounded: "{rounded.sm}"
+    padding: "0.4375rem 0.75rem"
   theme-toggle:
-    backgroundColor: "{colors.gate-slate}"
-    textColor: "#d8dee6"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-muted}"
     rounded: "{rounded.sm}"
     size: "36px"
-  pass-strip:
-    backgroundColor: "{colors.record-surface}"
-    textColor: "{colors.gate-ink}"
+  stat-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-primary}"
     rounded: "{rounded.md}"
-    padding: "0.9375rem 1.125rem"
-  pass-segment-dark:
-    backgroundColor: "{colors.gate-ink}"
-    textColor: "{colors.dark-text}"
-    padding: "0.9375rem 1.125rem"
+    padding: "1rem 1.125rem"
+  stat-card-highlight:
+    backgroundColor: "{colors.indigo-soft}"
+    textColor: "{colors.ink-primary}"
+    rounded: "{rounded.md}"
+    padding: "1rem 1.125rem"
   button-primary:
-    backgroundColor: "{colors.gate-ink}"
-    textColor: "{colors.record-surface}"
-    typography: "{typography.section-heading}"
+    backgroundColor: "{colors.indigo-brand}"
+    textColor: "{colors.surface}"
+    typography: "{typography.ui-control}"
     rounded: "{rounded.sm}"
     padding: "0.5625rem 1rem"
     height: "40px"
   button-primary-hover:
-    backgroundColor: "{colors.gate-slate}"
-  button-primary-dark:
-    backgroundColor: "{colors.signal-yellow}"
-    textColor: "{colors.gate-ink}"
-    typography: "{typography.section-heading}"
-    rounded: "{rounded.sm}"
-    padding: "0.5625rem 1rem"
-    height: "40px"
+    backgroundColor: "{colors.indigo-hover}"
   button-secondary:
-    backgroundColor: "{colors.surface-alt}"
-    textColor: "{colors.gate-ink}"
-    typography: "{typography.section-heading}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-primary}"
+    typography: "{typography.label}"
     rounded: "{rounded.sm}"
     padding: "0.375rem 0.75rem"
     height: "32px"
   tab-button:
-    backgroundColor: "{colors.record-surface}"
-    textColor: "{colors.steel-muted}"
-    typography: "{typography.table-cell}"
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.ui-control}"
     rounded: "{rounded.sm}"
-    padding: "0.5625rem 0.9375rem"
+    padding: "0.4375rem 0.875rem"
   tab-button-active:
-    backgroundColor: "{colors.gate-ink}"
-    textColor: "{colors.record-surface}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-primary}"
   input-field:
-    backgroundColor: "{colors.record-surface}"
-    textColor: "{colors.gate-ink}"
-    typography: "{typography.table-cell}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-primary}"
+    typography: "{typography.ui-control}"
     rounded: "{rounded.sm}"
     padding: "0.5625rem 0.75rem"
     height: "40px"
   badge-apply:
-    backgroundColor: "{colors.signal-teal-bg}"
-    textColor: "{colors.signal-teal}"
+    backgroundColor: "{colors.verdict-apply-bg}"
+    textColor: "{colors.verdict-apply}"
     typography: "{typography.badge-label}"
-    rounded: "{rounded.tag}"
+    rounded: "{rounded.pill}"
     padding: "0.3rem 0.65rem"
   badge-consider:
-    backgroundColor: "{colors.signal-yellow}"
-    textColor: "{colors.gate-ink}"
+    backgroundColor: "{colors.verdict-consider-bg}"
+    textColor: "{colors.verdict-consider}"
     typography: "{typography.badge-label}"
-    rounded: "{rounded.tag}"
+    rounded: "{rounded.pill}"
     padding: "0.3rem 0.65rem"
   badge-abstain:
     backgroundColor: "{colors.verdict-abstain-bg}"
     textColor: "{colors.verdict-abstain}"
     typography: "{typography.badge-label}"
-    rounded: "{rounded.tag}"
+    rounded: "{rounded.pill}"
     padding: "0.3rem 0.65rem"
   badge-skip:
     backgroundColor: "{colors.verdict-danger-bg}"
     textColor: "{colors.verdict-danger}"
     typography: "{typography.badge-label}"
-    rounded: "{rounded.tag}"
+    rounded: "{rounded.pill}"
     padding: "0.3rem 0.65rem"
-  tag-attention:
-    backgroundColor: "{colors.signal-yellow}"
-    textColor: "{colors.gate-ink}"
-    typography: "{typography.micro-tag}"
-    rounded: "{rounded.tag}"
-    padding: "0.125rem 0.375rem"
+  tag-new:
+    backgroundColor: "{colors.indigo-soft}"
+    textColor: "{colors.indigo-hover}"
+    rounded: "{rounded.pill}"
+    padding: "0.125rem 0.5rem"
 ---
 
-# Design System: Provena Web — Gate Board
+# Design System: Provena Web — Quiet Workspace
 
 <!-- impeccable:design-map -->
-Name: Provena Web — Gate Board
-Colors: primary: gate-ink #0b0d10; secondary: signal-teal #0f766e; neutral: gate-slate #1c2127; primary: signal-yellow #ffd400; primary: signal-yellow-hover #f0c800 (+35 more in the sidecar)
-Fonts: Archivo (page-title, chapter-role, pass-value, brand-wordmark, body, table-cell); JetBrains Mono (section-heading, field-label, mono-data, badge-label, micro-tag)
-Type sizes: page-title 1.5rem, chapter-role 1.375rem, pass-value 1.25rem, brand-wordmark 0.9375rem, body 0.9375rem, table-cell 0.875rem, section-heading 0.75rem, field-label 0.6875rem (+3 more in the frontmatter)
-Spacing: xs 0.375rem, sm 0.625rem, md 1rem, lg 1.25rem, xl 1.5rem, page-inline clamp(1rem, 3vw, 2.25rem), page-bottom 3rem
-Radius: tag 2px, sm 3px, md 4px, sheet 6px 6px 0 0
-North Star: "The Live Gate Board"
+Name: Provena Web — Quiet Workspace
+Colors: primary: indigo-brand #4f46e5; primary: indigo-soft #eef2ff; neutral: page-bg #f8fafc; neutral: surface #ffffff; neutral: ink-primary #0f172a; secondary: verdict-apply #047857; secondary: verdict-consider #b45309; secondary: verdict-abstain #6d28d9; secondary: verdict-danger #be123c (+42 more in the sidecar)
+Fonts: Inter (page-title, stat-value, chapter-role, brand-wordmark, body, ui-control, section-heading, label, table-header, badge-label); JetBrains Mono (mono-data — strictly numerals, scores, dates, URLs, traces)
+Type sizes: page-title 1.625rem, stat-value 1.375rem, chapter-role 1.25rem, brand-wordmark 0.9375rem, body 0.9375rem, ui-control 0.875rem, section-heading 0.875rem, label 0.8125rem (+3 more in the frontmatter)
+Spacing: xs 0.375rem, sm 0.625rem, md 0.875rem, lg 1.25rem, xl 1.5rem, page-inline clamp(1rem, 3vw, 2.25rem), page-bottom 3.5rem
+Radius: sm 6px, md 10px, lg 12px, sheet 16px 16px 0 0, pill 9999px
+North Star: "The Quiet Workspace"
 Elevation:
-- Subtle Badge Lift: 0 1px 2px rgba(0, 0, 0, 0.05)
-- Document Paper Sheet: 0 8px 24px rgba(11, 13, 16, 0.08)
-- Bottom Sheet Drawer: 0 -8px 28px rgba(0, 0, 0, 0.22)
-- The Border-Over-Shadow Rule.
+- Subtle Card Lift (--shadow-xs): 0 1px 2px rgba(15, 23, 42, 0.04)
+- Primary Anchor Lift (--shadow-sm): 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04)
+- Document Paper Lift (--shadow-md): 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04)
+- Bottom Sheet Drawer: 0 -12px 32px rgba(15, 23, 42, 0.16)
+- The Hairline-Plus-Whisper Rule.
 Don't:
-- Don't apply `box-shadow` to work panels, tables, or `.pass-strip` containers; rely on 1px borders and `#e6e8eb` vs `#ffffff` tonal separation.
-- Don't use pill radii (`9999px`) or circular status dots; keep tags and status squares at `2px`, controls at `3px`, and panels at `4px`.
-- Don't tint zero-count pills, decided rows, or decorative headers with `#ffd400`; idle states must recede into neutral steel (`#525860` / `#636a73`).
-- Don't hardcode light-only text or background colors inside route templates when a `--c-*` or `--gb-*` semantic token exists (except intentional always-dark anchors like `.site-nav`, `.pass-dark`, and `.chapter`).
-- Don't introduce decorative gradients, marketing hero illustrations, or competing accent hues outside the four semantic verdict channels.
+- Don't reintroduce Gate Board chrome—no matte black sticky headers, signal-yellow fills, dashed internal ticket dividers, or uppercase monospace section headings.
+- Don't use decorative gradients, marketing hero illustrations, or competing accent hues outside indigo and the four semantic verdict channels.
+- Don't highlight zero-count pills, decided rows, or idle states in indigo; already-decided rows must recede (`opacity: 0.62`) and zero counts must stay neutral slate.
+- Don't hardcode light-only colors inside route templates when a `--c-*` token exists (the sole intentional exception is `.cv-sheet`, which remains white paper `#ffffff` / `#111827` for print fidelity).
+- Don't omit `font-variant-numeric: tabular-nums` on any numeric metric, score, count, or ISO date column.
 Do:
-- Do reserve `#ffd400` strictly for active route underlines, `:focus-visible` outlines, `NEW` / `STALE` / `CONSIDER` tags, non-zero attention counts, and dark-mode primary CTAs.
-- Do use `JetBrains Mono` with `font-variant-numeric: tabular-nums` for every metric, score, date, percentage, and uppercase field label.
-- Do separate internal segments of `.pass-strip`, `.chapter`, `.compass`, and `.market-banner` with `1px dashed var(--c-border-strong)` while framing outer containers with `1px solid var(--c-border)`.
-- Do maintain full light and dark token parity via the `--gb-*` and `--c-*` custom properties in `src/shell.ts` so `THEME_INIT_SCRIPT` switches cleanly without flashes.
+- Do use `Inter` for all headings, labels, navigation, buttons, and body copy, reserving `JetBrains Mono` (`tabular-nums`) strictly for numeric metrics, scores, dates, URLs, and code/trace blocks.
+- Do reserve `--c-brand` / `--c-accent-soft` (`#4f46e5` / `#eef2ff`) for active route pills, primary buttons, `:focus-visible` outlines, non-zero attention counts, and unacknowledged `NEW` rows.
+- Do frame every card with `1px solid var(--c-border)` plus `--shadow-xs` (`--shadow-sm` for primary anchors, `--shadow-md` for `.cv-sheet`), and use `1px solid var(--c-border-strong)` on interactive inputs and secondary buttons.
+- Do maintain full light and dark parity exclusively through the `--c-*`, `--shadow-*`, and `--radius-*` custom properties in `src/shell.ts` so `THEME_INIT_SCRIPT` switches cleanly without flashes.
 - (+1 more)
-Components (7): Top Navigation Bar, Segmented Pass Strip, Primary Button, Secondary Button, Triage Tab Bar, Text Input Field, Opportunity Ledger Row
+Components (8): Top Navigation Bar, Summary Metric Card Grid, Primary Button, Secondary Button, Segmented Tab Bar, Verdict & Status Pills, Text Input Field, Attention Inbox Ledger Card
 Map: src/shell.ts
 Full: .impeccable/design-full.md (read a section when you need its detail)
